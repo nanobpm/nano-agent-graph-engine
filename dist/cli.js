@@ -29760,7 +29760,8 @@ var init_nanobpmn_engine = __esm({
       /**
        * Activate up to `max_jobs` jobs of `job_type` through
        * `POST /jobs/activation` (`timeout_ms` ≤ 0 ⇒ 30 s). Returns the activated
-       * jobs in the positional shape (`key`, `type`, `instanceKey`, …).
+       * jobs: each is the route's `ActivatedJobResult` plus the positional
+       * aliases in [`POSITIONAL_JOB_ALIASES`] (`key`, `instanceKey`, …).
        * @param {string} job_type
        * @param {number} max_jobs
        * @param {number} timeout_ms
@@ -30152,9 +30153,12 @@ var init_nanobpmn_engine = __esm({
         }
       }
       /**
-       * Create an agent using `{ elementInstanceKey, jobKey, jobLeaseToken, history }`.
-       * History must establish its CONFIGURATION. Returns the canonical creation
-       * result with `agentInstanceKey` and positionally correlated `createdHistory`.
+       * Create an agent: the request is the spec's `AgentInstanceCreationRequest`
+       * (`{ elementInstanceKey, jobKey, jobLeaseToken, history }`), decoded and
+       * converted to the engine command by the code the gateway runs (#1941).
+       * History must establish its CONFIGURATION. Returns the
+       * `AgentInstanceCreationResult` (`agentInstanceKey` and positionally
+       * correlated `createdHistory`).
        * @param {string} request_json
        * @returns {string}
        */
@@ -30187,40 +30191,49 @@ var init_nanobpmn_engine = __esm({
       }
       /**
        * Start an instance through `POST /process-instances`. `version` selects
-       * a process version (non-positive / absent ⇒ latest). Returns the
-       * snapshot with `created` holding the new instance key.
+       * a process version (non-positive / absent ⇒ latest); `tags_json` (a JSON
+       * array of strings) and `business_id` are the request's `tags` and
+       * `businessId`. Returns the snapshot with `created` holding the new
+       * instance key, plus every field of the route's
+       * `CreateProcessInstanceResult` (`processInstanceKey`, `tags`, …).
        * @param {string} process_id
        * @param {string} variables_json
        * @param {number | null} [version]
+       * @param {string | null} [tags_json]
+       * @param {string | null} [business_id]
        * @returns {string}
        */
-      createInstance(process_id, variables_json, version2) {
-        let deferred4_0;
-        let deferred4_1;
+      createInstance(process_id, variables_json, version2, tags_json, business_id) {
+        let deferred6_0;
+        let deferred6_1;
         try {
           const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
           const ptr0 = passStringToWasm0(process_id, wasm.__wbindgen_export2, wasm.__wbindgen_export3);
           const len0 = WASM_VECTOR_LEN;
           const ptr1 = passStringToWasm0(variables_json, wasm.__wbindgen_export2, wasm.__wbindgen_export3);
           const len1 = WASM_VECTOR_LEN;
-          wasm.testengine_createInstance(retptr, this.__wbg_ptr, ptr0, len0, ptr1, len1, isLikeNone(version2) ? Number.MAX_SAFE_INTEGER : version2 >> 0);
+          var ptr2 = isLikeNone(tags_json) ? 0 : passStringToWasm0(tags_json, wasm.__wbindgen_export2, wasm.__wbindgen_export3);
+          var len2 = WASM_VECTOR_LEN;
+          var ptr3 = isLikeNone(business_id) ? 0 : passStringToWasm0(business_id, wasm.__wbindgen_export2, wasm.__wbindgen_export3);
+          var len3 = WASM_VECTOR_LEN;
+          wasm.testengine_createInstance(retptr, this.__wbg_ptr, ptr0, len0, ptr1, len1, isLikeNone(version2) ? Number.MAX_SAFE_INTEGER : version2 >> 0, ptr2, len2, ptr3, len3);
           var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
           var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
           var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
           var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
-          var ptr3 = r0;
-          var len3 = r1;
+          var ptr5 = r0;
+          var len5 = r1;
           if (r3) {
-            ptr3 = 0;
-            len3 = 0;
+            ptr5 = 0;
+            len5 = 0;
             throw takeObject(r2);
           }
-          deferred4_0 = ptr3;
-          deferred4_1 = len3;
-          return getStringFromWasm0(ptr3, len3);
+          deferred6_0 = ptr5;
+          deferred6_1 = len5;
+          return getStringFromWasm0(ptr5, len5);
         } finally {
           wasm.__wbindgen_add_to_stack_pointer(16);
-          wasm.__wbindgen_export4(deferred4_0, deferred4_1, 1);
+          wasm.__wbindgen_export4(deferred6_0, deferred6_1, 1);
         }
       }
       /**
@@ -30498,17 +30511,12 @@ var init_nanobpmn_engine = __esm({
         }
       }
       /**
-       * Evaluate a deployed decision by id against the given variables — the
-       * standalone counterpart to a business rule task's in-line evaluation (the
-       * engine's `EvaluateDecision` command, exactly as the gateway runs it). The
-       * decision must already be deployed (via `deploy`/`deployDecision`). The
-       * evaluation is recorded as a decision instance with its own minted
-       * `decisionEvaluationKey` and no process instance — a failed one too
-       * (Zeebe parity, #1292). `variables_json` is a JSON object string (`"{}"` /
-       * `""` for none). Returns
-       * `{ "decisionId": ..., "decisionKey": ..., "decisionEvaluationKey": ..., "output": <value> }`
-       * on success, or throws a JS error carrying an "unknown decision" or
-       * evaluation-failure message.
+       * Evaluate a deployed decision by id through
+       * `POST /decision-definitions/evaluation`. Returns the REST
+       * `EvaluateDecisionResult` body (#2163). A failed evaluation is recorded as
+       * a FAILED decision instance, as over REST, but — unlike REST's 200 with a
+       * `failureMessage` — throws a JS error carrying that message, as this
+       * method always has.
        * @param {string} decision_id
        * @param {string} variables_json
        * @returns {string}
@@ -30575,14 +30583,16 @@ var init_nanobpmn_engine = __esm({
       /**
        * Fail a job through `POST /jobs/{jobKey}/failure` with the remaining
        * `retries` and `message` (activating a `Created` job first when no lease
-       * token is given). Returns the snapshot.
+       * token is given). `retry_back_off_ms` (absent / non-positive ⇒ none) is
+       * the request's `retryBackOff`. Returns the snapshot.
        * @param {string} job_key
        * @param {number} retries
        * @param {string} message
        * @param {string | null} [lease_token]
+       * @param {number | null} [retry_back_off_ms]
        * @returns {string}
        */
-      failJob(job_key, retries, message, lease_token) {
+      failJob(job_key, retries, message, lease_token, retry_back_off_ms) {
         let deferred5_0;
         let deferred5_1;
         try {
@@ -30593,7 +30603,7 @@ var init_nanobpmn_engine = __esm({
           const len1 = WASM_VECTOR_LEN;
           var ptr2 = isLikeNone(lease_token) ? 0 : passStringToWasm0(lease_token, wasm.__wbindgen_export2, wasm.__wbindgen_export3);
           var len2 = WASM_VECTOR_LEN;
-          wasm.testengine_failJob(retptr, this.__wbg_ptr, ptr0, len0, retries, ptr1, len1, ptr2, len2);
+          wasm.testengine_failJob(retptr, this.__wbg_ptr, ptr0, len0, retries, ptr1, len1, ptr2, len2, !isLikeNone(retry_back_off_ms), isLikeNone(retry_back_off_ms) ? 0 : retry_back_off_ms);
           var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
           var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
           var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
@@ -31252,17 +31262,19 @@ var init_nanobpmn_engine = __esm({
       }
       /**
        * Throw a BPMN error from a job through `POST /jobs/{jobKey}/error`
-       * (activating a `Created` job first when no lease token is given).
+       * (activating a `Created` job first when no lease token is given), with
+       * `variables_json` (a JSON object; absent ⇒ none) as its `variables`.
        * Returns the snapshot.
        * @param {string} job_key
        * @param {string} error_code
        * @param {string} error_message
        * @param {string | null} [lease_token]
+       * @param {string | null} [variables_json]
        * @returns {string}
        */
-      throwError(job_key, error_code, error_message, lease_token) {
-        let deferred6_0;
-        let deferred6_1;
+      throwError(job_key, error_code, error_message, lease_token, variables_json) {
+        let deferred7_0;
+        let deferred7_1;
         try {
           const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
           const ptr0 = passStringToWasm0(job_key, wasm.__wbindgen_export2, wasm.__wbindgen_export3);
@@ -31273,24 +31285,26 @@ var init_nanobpmn_engine = __esm({
           const len2 = WASM_VECTOR_LEN;
           var ptr3 = isLikeNone(lease_token) ? 0 : passStringToWasm0(lease_token, wasm.__wbindgen_export2, wasm.__wbindgen_export3);
           var len3 = WASM_VECTOR_LEN;
-          wasm.testengine_throwError(retptr, this.__wbg_ptr, ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3);
+          var ptr4 = isLikeNone(variables_json) ? 0 : passStringToWasm0(variables_json, wasm.__wbindgen_export2, wasm.__wbindgen_export3);
+          var len4 = WASM_VECTOR_LEN;
+          wasm.testengine_throwError(retptr, this.__wbg_ptr, ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4);
           var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
           var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
           var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
           var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
-          var ptr5 = r0;
-          var len5 = r1;
+          var ptr6 = r0;
+          var len6 = r1;
           if (r3) {
-            ptr5 = 0;
-            len5 = 0;
+            ptr6 = 0;
+            len6 = 0;
             throw takeObject(r2);
           }
-          deferred6_0 = ptr5;
-          deferred6_1 = len5;
-          return getStringFromWasm0(ptr5, len5);
+          deferred7_0 = ptr6;
+          deferred7_1 = len6;
+          return getStringFromWasm0(ptr6, len6);
         } finally {
           wasm.__wbindgen_add_to_stack_pointer(16);
-          wasm.__wbindgen_export4(deferred6_0, deferred6_1, 1);
+          wasm.__wbindgen_export4(deferred7_0, deferred7_1, 1);
         }
       }
       /**
@@ -31360,9 +31374,12 @@ var init_nanobpmn_engine = __esm({
         }
       }
       /**
-       * Update an agent with `{ elementInstanceKey, jobKey, jobLeaseToken, status?, history? }`.
-       * Configuration and metrics are submitted through history, never top-level fields.
-       * Returns `createdHistory`; the engine owns pending/commit/discard semantics.
+       * Update an agent: the request is the spec's `AgentInstanceUpdateRequest`
+       * (`{ elementInstanceKey, jobKey, jobLeaseToken, status?, history? }`),
+       * converted by the code the gateway runs (#1941). Configuration and metrics
+       * are submitted through history, never top-level fields. Returns the
+       * `AgentInstanceUpdateResult` (`createdHistory`); the engine owns
+       * pending/commit/discard semantics.
        * @param {string} agent_instance_key
        * @param {string} request_json
        * @returns {string}
@@ -33482,6 +33499,8 @@ var init_agent_record = __esm({
       agentInstanceKey;
       n = 0;
       failed = false;
+      /** Tool names by call id, so a TOOL_RESULT can reference its originating call. */
+      toolNames = /* @__PURE__ */ new Map();
       constructor(engine, job, config2, onError, onChange) {
         this.engine = engine;
         this.job = job;
@@ -33544,9 +33563,12 @@ var init_agent_record = __esm({
         if (t.role === "TOOL_RESULT") content.push(contentFor(t.result));
         else if (t.text) content.push({ contentType: "TEXT", text: clip(t.text) });
         const extra = { content };
-        if (t.toolCalls?.length)
+        if (t.toolCalls?.length) {
+          for (const c of t.toolCalls) this.toolNames.set(c.id, c.name);
           extra.toolCalls = t.toolCalls.map((c) => ({ toolCallId: c.id, toolName: c.name, elementId: null, arguments: c.args && typeof c.args === "object" ? c.args : { value: c.args } }));
-        if (t.toolCallId) extra.toolCallId = t.toolCallId;
+        }
+        if (t.role === "TOOL_RESULT" && t.toolCallId)
+          extra.toolCalls = [{ toolCallId: t.toolCallId, toolName: this.toolNames.get(t.toolCallId) ?? "unknown", elementId: null, arguments: null }];
         if (t.metrics) extra.metrics = Object.fromEntries(Object.entries(t.metrics).filter(([, v2]) => typeof v2 === "number"));
         const status = t.role === "ASSISTANT" ? t.toolCalls?.length ? "TOOL_CALLING" : "THINKING" : "THINKING";
         this.update({ status, history: [this.item(t.role, extra)] });
