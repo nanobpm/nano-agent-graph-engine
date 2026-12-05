@@ -22,6 +22,8 @@ export class AgentRecorder {
   agentInstanceKey?: string;
   private n = 0;
   private failed = false;
+  /** Tool names by call id, so a TOOL_RESULT can reference its originating call. */
+  private toolNames = new Map<string, string>();
 
   constructor(
     engine: TestEngine,
@@ -99,9 +101,14 @@ export class AgentRecorder {
     if (t.role === "TOOL_RESULT") content.push(contentFor(t.result));
     else if (t.text) content.push({ contentType: "TEXT", text: clip(t.text) });
     const extra: Record<string, unknown> = { content };
-    if (t.toolCalls?.length)
+    if (t.toolCalls?.length) {
+      for (const c of t.toolCalls) this.toolNames.set(c.id, c.name);
       extra.toolCalls = t.toolCalls.map((c) => ({ toolCallId: c.id, toolName: c.name, elementId: null, arguments: c.args && typeof c.args === "object" ? c.args : { value: c.args } }));
-    if (t.toolCallId) extra.toolCallId = t.toolCallId;
+    }
+    // The AgentInstance spec has no top-level toolCallId: a TOOL_RESULT references its
+    // originating call as a single-entry toolCalls array (engine-wasm >= 0.16 rejects unknown properties).
+    if (t.role === "TOOL_RESULT" && t.toolCallId)
+      extra.toolCalls = [{ toolCallId: t.toolCallId, toolName: this.toolNames.get(t.toolCallId) ?? "unknown", elementId: null, arguments: null }];
     if (t.metrics) extra.metrics = Object.fromEntries(Object.entries(t.metrics).filter(([, v]) => typeof v === "number"));
     const status = t.role === "ASSISTANT" ? (t.toolCalls?.length ? "TOOL_CALLING" : "THINKING") : "THINKING";
     this.update({ status, history: [this.item(t.role, extra)] });
