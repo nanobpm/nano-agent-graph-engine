@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.12](https://github.com/nanobpm/nano-agent-graph-engine/compare/v0.18.11...v0.18.12) (2026-12-12)
+
+
+### Bug Fixes
+
+* **deps:** adopt @nanobpm/engine-wasm ^0.21.0 ([#41](https://github.com/nanobpm/nano-agent-graph-engine/issues/41)) ([6548b43](https://github.com/nanobpm/nano-agent-graph-engine/commit/6548b43e689f11b69517ecd3a54f739a3768d081))
+
 ## [0.18.11](https://github.com/nanobpm/nano-agent-graph-engine/compare/v0.18.10...v0.18.11) (2026-12-11)
 
 
