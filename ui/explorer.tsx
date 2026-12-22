@@ -485,9 +485,9 @@ function TaskForm({ task, onDone }: { task: any; onDone: () => void }) {
         {form.description && <pre className="whitespace-pre-wrap rounded-md bg-inset p-3 text-sm">{form.description}</pre>}
         {form.images?.length > 0 && (
           <div className="grid gap-3 sm:grid-cols-2" data-testid="form-images">
-            {form.images.map((im: { url: string; caption?: string }, i: number) => (
+            {form.images.map((im: { url: string; caption?: string; remote?: boolean }, i: number) => (
               <figure key={i} className="m-0 flex flex-col gap-1">
-                <FormImage url={im.url} alt={im.caption?.trim() || `Image ${i + 1}`} />
+                <FormImage url={im.url} remote={!!im.remote} alt={im.caption?.trim() || `Image ${i + 1}`} />
                 {im.caption && <figcaption className="text-xs text-fg-muted">{im.caption}</figcaption>}
               </figure>
             ))}
@@ -512,7 +512,7 @@ function imageSrc(url: string): Promise<string> {
   return api(url.replace("/api/task-image?", "/api/task-image-data?")).then((d) => d.dataUrl as string);
 }
 
-function FormImage({ url, alt }: { url: string; alt: string }) {
+function FormImage({ url, remote, alt }: { url: string; remote: boolean; alt: string }) {
   const [src, setSrc] = useState<string | undefined>(__APP__ ? undefined : url);
   useEffect(() => {
     let live = true;
@@ -524,6 +524,14 @@ function FormImage({ url, alt }: { url: string; alt: string }) {
       live = false;
     };
   }, [url]);
+  // The MCP App's iframe CSP allows no external image origins (they are arbitrary, so none can be
+  // declared up front): a remote image is offered as a link there instead of a broken <img>.
+  if (__APP__ && remote)
+    return (
+      <a href={url} target="_blank" rel="noreferrer" className="rounded-md border border-edge p-3 text-xs">
+        {alt} ↗
+      </a>
+    );
   if (!src) return <div className="rounded-md border border-edge p-3 text-xs text-fg-muted">{alt}</div>;
   // A data: URL can't be opened as a top-level link, so only real URLs get one.
   const img = <img src={src} alt={alt} className="w-full rounded-md border border-edge" />;

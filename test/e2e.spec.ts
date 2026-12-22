@@ -185,7 +185,7 @@ test("Claude Desktop chat: no project, no claude CLI, author + run through MCP o
     fs.rmSync(path.join(home, "AgentGraph/flows/bad.flow.ts"));
 
     const source = `import { defineFlow, defineForms, defineAgents } from "agent-graph-engine";
-export const forms = defineForms({ ok: { title: "Approve {{topic}}?", description: "{{summary}}", images: [{ src: "{{img}}", caption: "Pic of {{topic}}" }, { src: "{{secret}}" }], fields: { approve: { type: "boolean" } }, required: ["approve"] } });
+export const forms = defineForms({ ok: { title: "Approve {{topic}}?", description: "{{summary}}", images: [{ src: "{{img}}", caption: "Pic of {{topic}}" }, { src: "{{secret}}" }, { src: "  {{unset}}  " }], fields: { approve: { type: "boolean" } }, required: ["approve"] } });
 export const agents = defineAgents({ summarize: { schema: { type: "object", properties: { summary: { type: "string" } }, required: ["summary"] } } });
 export const pitch = defineFlow("pitch", (w) => {
   w.task("summarize", { jobType: "senior:summarize", prompt: { resourceId: "summarize.md" } });
@@ -231,7 +231,8 @@ export const pitch = defineFlow("pitch", (w) => {
     assert.equal(task.form.title, "Approve WASM?");
     // images: the client gets URLs and captions, never paths; files are served only for this open task
     assert.equal(task.form.images[0].caption, "Pic of WASM");
-    assert.match(task.form.images[0].url, /^\/api\/task-image\?task=\d+&i=0$/);
+    assert.match(task.form.images[0].url, /^\/api\/task-image\?task=\d+&i=0&v=[0-9a-f]{12}$/);
+    assert.equal(task.form.images.length, 2, "a whitespace-only source is left out");
     assert.ok(!JSON.stringify(task.form).includes(png));
     const base = ex.sc.url as string;
     const img = await fetch(base + task.form.images[0].url);

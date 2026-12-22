@@ -583,11 +583,19 @@ export class Host {
     });
     // Images: the client gets a URL (http(s) as is, files through /api/task-image) and a caption,
     // never the file path.
-    // An image whose src is blank (a variable not set) is left out; `i` stays the form's index.
+    // An image whose src is blank or whitespace (a variable not set) is left out; `i` stays the
+    // form's index. Local URLs carry `v`, an opaque hash of the resolved source, so editing the
+    // source variable while the task is open changes the URL and the view reloads the image.
     const images = form?.images
-      ?.map((im, i) => ({ src: fill(im.src) ?? "", i, caption: fill(im.caption) }))
+      ?.map((im, i) => ({ src: (fill(im.src) ?? "").trim(), i, caption: fill(im.caption) }))
       .filter((im) => im.src !== "")
-      .map((im) => ({ url: isRemote(im.src) ? im.src : `/api/task-image?task=${encodeURIComponent(String(t.key))}&i=${im.i}`, caption: im.caption }));
+      .map((im) => ({
+        url: isRemote(im.src)
+          ? im.src
+          : `/api/task-image?task=${encodeURIComponent(String(t.key))}&i=${im.i}&v=${crypto.createHash("sha256").update(im.src).digest("hex").slice(0, 12)}`,
+        caption: im.caption,
+        remote: isRemote(im.src),
+      }));
     return {
       key: t.key,
       instanceKey: t.instanceKey,
@@ -613,7 +621,7 @@ export class Host {
     const human = flow?.humans.find((h) => h.name === t.elementId);
     const im = (human ? flow?.forms[human.form] : undefined)?.images?.[i];
     if (!im) return undefined;
-    return resolveFormImage(fillVars(im.src, inst?.variables ?? {}), this.projectOf(String(t.instanceKey)));
+    return resolveFormImage(fillVars(im.src, inst?.variables ?? {}).trim(), this.projectOf(String(t.instanceKey)));
   }
 
   /** Everything the clients show. Runs, tasks and incidents are listed for every project
