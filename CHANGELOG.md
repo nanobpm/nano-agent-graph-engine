@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.0](https://github.com/nanobpm/nano-agent-graph-engine/compare/v0.18.13...v0.19.0) (2026-12-22)
+
+
+### Features
+
+* **forms:** show images on human-task forms in the explorer inbox ([#45](https://github.com/nanobpm/nano-agent-graph-engine/issues/45)) ([18f15ac](https://github.com/nanobpm/nano-agent-graph-engine/commit/18f15ac5226ad12b690d01de435a512aaf4fbc42))
+
 ## [0.18.13](https://github.com/nanobpm/nano-agent-graph-engine/compare/v0.18.12...v0.18.13) (2026-12-15)
 
 
