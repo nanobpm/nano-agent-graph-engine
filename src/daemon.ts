@@ -577,10 +577,7 @@ export class Host {
     const human = flow?.humans.find((h) => h.name === t.elementId);
     const form = human ? flow?.forms[human.form] : undefined;
     const variables = inst?.variables ?? {};
-    const fill = (s?: string) => s?.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (_m, k) => {
-      const v = variables[k];
-      return v === undefined ? "" : typeof v === "string" ? v : JSON.stringify(v, null, 2);
-    });
+    const fill = (s?: string) => (s === undefined ? undefined : fillVars(s, variables));
     // Images: the client gets a URL (http(s) as is, files through /api/task-image) and a caption,
     // never the file path.
     // An image whose src is blank or whitespace (a variable not set) is left out; `i` stays the

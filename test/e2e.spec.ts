@@ -185,7 +185,7 @@ test("Claude Desktop chat: no project, no claude CLI, author + run through MCP o
     fs.rmSync(path.join(home, "AgentGraph/flows/bad.flow.ts"));
 
     const source = `import { defineFlow, defineForms, defineAgents } from "agent-graph-engine";
-export const forms = defineForms({ ok: { title: "Approve {{topic}}?", description: "{{summary}}", images: [{ src: "{{img}}", caption: "Pic of {{topic}}" }, { src: "{{secret}}" }, { src: "  {{unset}}  " }], fields: { approve: { type: "boolean" } }, required: ["approve"] } });
+export const forms = defineForms({ ok: { title: "Approve {{topic}}?", description: "{{summary}}", images: [{ src: "{{img}}", caption: "Pic of {{topic}}" }, { src: "{{nothing}}" }, { src: "{{secret}}" }, { src: "  {{unset}}  " }], fields: { approve: { type: "boolean" } }, required: ["approve"] } });
 export const agents = defineAgents({ summarize: { schema: { type: "object", properties: { summary: { type: "string" } }, required: ["summary"] } } });
 export const pitch = defineFlow("pitch", (w) => {
   w.task("summarize", { jobType: "senior:summarize", prompt: { resourceId: "summarize.md" } });
@@ -201,7 +201,7 @@ export const pitch = defineFlow("pitch", (w) => {
     fs.writeFileSync(png, Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==", "base64"));
     const secret = path.join(home, "secret.txt");
     fs.writeFileSync(secret, "do not serve");
-    const st = await call("flow_start", { flowId: "pitch", variables: { topic: "WASM", img: png, secret } });
+    const st = await call("flow_start", { flowId: "pitch", variables: { topic: "WASM", img: png, nothing: null, secret } });
     const instanceKey = st.text.match(/instance (\d+)/)![1];
 
     // the agent step comes to the chat assistant (no CLI)
@@ -232,7 +232,8 @@ export const pitch = defineFlow("pitch", (w) => {
     // images: the client gets URLs and captions, never paths; files are served only for this open task
     assert.equal(task.form.images[0].caption, "Pic of WASM");
     assert.match(task.form.images[0].url, /^\/api\/task-image\?task=\d+&i=0&v=[0-9a-f]{12}$/);
-    assert.equal(task.form.images.length, 2, "a whitespace-only source is left out");
+    assert.equal(task.form.images.length, 2, "null and whitespace-only sources are left out");
+    assert.match(task.form.images[1].url, /[?&]i=2&/, "a skipped image keeps the later form indexes");
     assert.ok(!JSON.stringify(task.form).includes(png));
     const base = ex.sc.url as string;
     const img = await fetch(base + task.form.images[0].url);
