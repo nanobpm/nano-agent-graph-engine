@@ -483,6 +483,18 @@ function TaskForm({ task, onDone }: { task: any; onDone: () => void }) {
           </div>
         </div>
         {form.description && <pre className="whitespace-pre-wrap rounded-md bg-inset p-3 text-sm">{form.description}</pre>}
+        {form.images?.length > 0 && (
+          <div className="grid gap-3 sm:grid-cols-2" data-testid="form-images">
+            {form.images.map((im: { url: string; caption?: string }, i: number) => (
+              <figure key={i} className="m-0 flex flex-col gap-1">
+                <a href={im.url} target="_blank" rel="noreferrer">
+                  <img src={im.url} alt={im.caption ?? `Image ${i + 1}`} className="w-full rounded-md border border-edge" />
+                </a>
+                {im.caption && <figcaption className="text-xs text-fg-muted">{im.caption}</figcaption>}
+              </figure>
+            ))}
+          </div>
+        )}
         <FormFields form={form} values={values} setValues={setValues} />
         {error && <ErrorText>{error}</ErrorText>}
         <div>
