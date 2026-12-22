@@ -15,6 +15,9 @@ const HELP = `nage — Nano Agent Graph Engine
                                  exit code 1 on errors. Writes nothing. --no-types skips tsc
   nage up                        start the engine (one per user) if needed, print its URL
   nage down                      stop the engine
+  nage restart [--force]         stop the engine and start it from this install (after a plugin
+                                 update); refuses while agent steps run unless --force
+  nage doctor                    this install's version vs the running engine's; exit 1 if it is stale
   nage status                    flows here; runs, open tasks, incidents in every project
   nage start <flow> [--field value …] [json] [--title t] [--agent [step=]cli] [--model [step=]m]
                                  start an instance: input fields as flags (or name=value),
@@ -75,6 +78,13 @@ function parseVars(s?: string): Record<string, unknown> {
   }
 }
 
+/** The engine, started if needed. A running engine older than this install is named on stderr. */
+async function connect(): Promise<EngineClient> {
+  const c = await EngineClient.connect(project);
+  if (c.staleNote) console.error(`warning: ${c.staleNote}`);
+  return c;
+}
+
 async function main() {
   switch (cmd) {
     case "check": {
@@ -96,11 +106,11 @@ async function main() {
       if (rest[0] === "show") {
         if (!rest[1]) throw new Error("usage: nage agent show <flow>");
         const { formatAgentPlan } = await import("./summary.ts");
-        console.log(formatAgentPlan(await (await EngineClient.connect(project)).agentPlan(rest[1], "cli")));
+        console.log(formatAgentPlan(await (await connect()).agentPlan(rest[1], "cli")));
         break;
       }
       if (rest[0] === "assign" || rest[0] === "unassign") {
-        const c = await EngineClient.connect(project);
+        const c = await connect();
         const take = (name: string) => {
           const i = rest.indexOf(name);
           return i < 0 ? undefined : rest.splice(i, 2)[1];
@@ -170,11 +180,11 @@ async function main() {
       return;
     }
     case "up": {
-      console.log((await EngineClient.connect(project)).url);
+      console.log((await connect()).url);
       return;
     }
     case "open": {
-      const c = await EngineClient.connect(project);
+      const c = await connect();
       const target = c.explorerUrl((rest[0] ?? "").replace(/^#/, ""));
       console.log(target);
       openBrowser(target);
@@ -186,13 +196,43 @@ async function main() {
       await c.shutdown();
       return console.log("stopped");
     }
-    case "status": {
+    case "restart": {
+      const { waitForExit } = await import("./paths.ts");
+      const old = await EngineClient.find(project);
+      if (old) {
+        const running = ((await old.state(true)) as { running?: unknown[] }).running ?? [];
+        if (running.length && !rest.includes("--force"))
+          throw new Error(`${running.length} agent step(s) are running and would be interrupted; wait for them, or run \`nage restart --force\``);
+        await old.shutdown();
+        if (!(await waitForExit(old.info.pid))) throw new Error(`the engine (pid ${old.info.pid}) did not exit; stop it yourself and run \`nage up\``);
+      }
       const c = await EngineClient.connect(project);
+      return console.log(`engine ${c.info.version ?? "?"} running at ${c.url}${old ? ` (was ${old.info.version ?? "unversioned"})` : ""}`);
+    }
+    case "doctor": {
+      const { ENGINE_ENTRY, ENGINE_VERSION } = await import("./version.ts");
+      const { engineDir } = await import("./paths.ts");
+      const c = await EngineClient.find(project);
+      console.log(`this install   ${ENGINE_VERSION}  ${ENGINE_ENTRY}`);
+      if (!c) return console.log(`engine         not running (it starts on demand, from whichever install asks first)\nstate dir      ${engineDir()}`);
+      console.log(`engine         ${c.info.version ?? "unversioned (older than this check)"}  ${c.info.entry ?? "?"}  (pid ${c.info.pid}, ${c.url}, since ${c.info.startedAt})`);
+      console.log(`state dir      ${engineDir()}`);
+      const note = c.staleNote;
+      if (note) {
+        console.log(`\n✗ ${note}`);
+        process.exitCode = 1;
+      } else if (c.info.entry && c.info.entry !== ENGINE_ENTRY) {
+        console.log(`\n✓ up to date, but the engine runs from a different install than this one (${c.info.entry}); it keeps using that code until restarted.`);
+      } else console.log("\n✓ the engine is up to date");
+      return;
+    }
+    case "status": {
+      const c = await connect();
       console.log(`${summarize(await c.state(), project)}\nexplorer: ${c.explorerUrl()}`);
       return;
     }
     case "start": {
-      const c = await EngineClient.connect(project);
+      const c = await connect();
       if (!rest[0]) throw new Error("usage: nage start <flow> [--field value …] [json]");
       const { takeRunAgents } = await import("./agents.ts");
       const { agents, rest: args } = takeRunAgents(rest.slice(1));
@@ -202,12 +242,12 @@ async function main() {
       return;
     }
     case "tasks": {
-      const s = await (await EngineClient.connect(project)).state(true);
+      const s = await (await connect()).state(true);
       console.log(JSON.stringify(s.userTasks.map(({ variables, ...t }: any) => t), null, 2));
       return;
     }
     case "complete": {
-      await (await EngineClient.connect(project)).completeTask(rest[0], parseVars(rest[1]));
+      await (await connect()).completeTask(rest[0], parseVars(rest[1]));
       console.log("completed");
       return;
     }

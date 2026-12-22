@@ -4,6 +4,7 @@
 // keeps a few direct calls to the same routes.
 import { api, ensureDaemon, findDaemon, type DaemonInfo } from "./paths.ts";
 import type { RunAgents } from "./agents.ts";
+import { staleNote } from "./version.ts";
 
 export interface StartResult {
   instanceKey: string;
@@ -29,6 +30,11 @@ export class EngineClient {
   static async find(project: string): Promise<EngineClient | undefined> {
     const info = await findDaemon(project);
     return info && new EngineClient(project, info);
+  }
+
+  /** Set when the running engine is older than this client: what to do about it. */
+  get staleNote(): string | undefined {
+    return staleNote(this.info);
   }
 
   get url(): string {

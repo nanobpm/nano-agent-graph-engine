@@ -187,6 +187,19 @@ The plugin provides:
 - the **`agent-graph` and `agent-graph-authoring` skills**: how to run flows, and how to write them
 - **hooks**: when a user task, session job or incident is waiting, SessionStart and UserPromptSubmit add it to Claude's context. They stay silent otherwise and never start the daemon.
 
+### Updating
+
+```sh
+claude plugin update nano-agent-graph-engine@nanobpm   # then restart Claude Code
+nage restart                                           # start the engine from the new install
+```
+
+The engine is one long-lived process per user, so it keeps running the old code after an update. The CLI and the MCP
+server compare their version with the running engine's and say so when it is older (`warning: The running engine is …`).
+`nage doctor` shows both versions and the folders they run from (exit code 1 when the engine is stale). `nage restart`
+stops the engine and starts it from the install you ran it from; runs resume from the journal, and it refuses while
+agent steps are running unless you pass `--force`.
+
 ## Use
 
 Ask Claude something like *"make a flow that drafts release notes from git log with an agent,
