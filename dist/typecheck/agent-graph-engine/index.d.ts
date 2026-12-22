@@ -33,10 +33,21 @@ export type FormField = {
     maximum?: number;
     default?: number;
 };
+/** An image shown on a form, e.g. a thumbnail to choose between. */
+export interface FormImage {
+    /** A file path (absolute, `~/…`, or relative to the run's project) or an http(s) URL.
+     *  `{{var}}` is replaced with the instance variable. Files must be png, jpg, gif, webp or svg. */
+    src: string;
+    /** Shown under the image; `{{var}}` is replaced as well. */
+    caption?: string;
+}
 export interface FormDef {
     title?: string;
     /** Shown above the fields. `{{var}}` is replaced with the instance variable. */
     description?: string;
+    /** Shown below the description and above the fields (the explorer inbox only; other
+     *  clients, such as the Claude Code dialog, list them as text). */
+    images?: FormImage[];
     fields: Record<string, FormField>;
     required?: string[];
 }

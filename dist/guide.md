@@ -118,6 +118,7 @@ export const triage = defineFlow("triage", { Start: { in: Input }, fetch: { in: 
 - **`w.task(name, { jobType: "session", agent: true })`** is work for the live Claude Code session.
 - Inside `run`, `await claude(prompt, opts)` calls an agent directly.
 - **`w.human(name, { form })`** is a user task. The form comes from `export const forms = defineForms({...})`. Fields can be string (optionally `enum`/`enumNames`, `format: "date-time"`), boolean, or number/integer (`minimum`, `maximum`), plus `required: [...]`. `{{var}}` in the title and description is filled from the variables.
+  - **Images**: a form can show pictures (e.g. thumbnails to pick from) with `images: [{ src: "{{thumb1}}", caption: "1 · {{text1}}" }]`. `src` is a file path (absolute, `~/…`, or relative to the project; png/jpg/gif/webp/svg only) or an http(s) URL. The explorer inbox shows them; the Claude Code dialog lists them as links. Pass paths in variables, never the image data.
 - **Choices**: `w.switch("var", { value: (b) => …, default: (b) => … })`, or `w.branch("<FEEL condition>", { then, else })`.
 - **Repeats**: `w.loop((b) => { …; b.break(); … b.continue(); })`, e.g. draft → review → redo.
 - **Ending early**: `b.end("abandoned")` ends that path; `b.end("stopped", { terminate: true })` ends the whole run (every other path is cancelled). Nothing may follow it in its block. Chain after a step: `b.run("cleanup", fn).end("merged")`.
