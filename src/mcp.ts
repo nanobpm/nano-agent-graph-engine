@@ -51,7 +51,14 @@ const ELICIT_BROKEN = new Set(["opencode"]);
 export function createServer(project: string): McpServer {
   const server = new McpServer({ name: "nano-agent-graph-engine", version: "0.1.0" }, { instructions: INSTRUCTIONS });
   // One engine serves every project: the client scopes calls and explorer links to this one.
-  const engine = () => EngineClient.connect(project);
+  // A running engine older than this server (after a plugin update) is named once, on the next tool result.
+  let staleNote: string | undefined;
+  let staleShown = "";
+  const engine = async () => {
+    const c = await EngineClient.connect(project);
+    if (c.staleNote && c.staleNote !== staleShown) staleNote = staleShown = c.staleNote;
+    return c;
+  };
   const canElicit = () => {
     if (process.env.AGE_ELICIT === "off") return false;
     if (!server.server.getClientCapabilities()?.elicitation) return false;
@@ -60,11 +67,18 @@ export function createServer(project: string): McpServer {
   const guard =
     <A,>(fn: (a: A) => Promise<Result>) =>
     async (a: A): Promise<Result> => {
+      let r: Result;
       try {
-        return await fn(a);
+        r = await fn(a);
       } catch (e: any) {
-        return text(String(e?.message ?? e), true);
+        r = text(String(e?.message ?? e), true);
       }
+      if (staleNote) {
+        const note = `\n\n⚠ ${staleNote}`;
+        staleNote = undefined;
+        r = { ...r, content: [...r.content, { type: "text", text: note }] };
+      }
+      return r;
     };
 
   server.registerTool(

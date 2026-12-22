@@ -12,6 +12,9 @@ export interface DaemonInfo {
   /** The project this client acts on (the engine itself serves every project). */
   project: string;
   startedAt: string;
+  /** The engine build (absent in older engines), and the folder it runs from. */
+  version?: string;
+  entry?: string;
 }
 
 /** The engine's home: one engine per user, for every project (AGE_STATE_DIR moves it). */
@@ -58,7 +61,7 @@ export function resolveProject(start = process.env.AGE_PROJECT ?? process.env.CL
   return git ?? s;
 }
 
-function alive(pid: number): boolean {
+export function alive(pid: number): boolean {
   try {
     process.kill(pid, 0);
     return true;
@@ -185,4 +188,14 @@ export function promptFile(projectDir: string, resourceId: string): string {
   if (fs.existsSync(inPrompts)) return inPrompts;
   const inFlows = path.join(projectDir, "flows", resourceId);
   return fs.existsSync(inFlows) ? inFlows : inPrompts;
+}
+
+/** Wait until a process has exited (the engine, after a shutdown). */
+export async function waitForExit(pid: number, ms = 10_000): Promise<boolean> {
+  const end = Date.now() + ms;
+  while (alive(pid)) {
+    if (Date.now() > end) return false;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  return true;
 }
