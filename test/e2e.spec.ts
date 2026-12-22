@@ -238,6 +238,8 @@ export const pitch = defineFlow("pitch", (w) => {
     assert.equal(img.status, 200);
     assert.equal(img.headers.get("content-type"), "image/png");
     assert.equal((await img.arrayBuffer()).byteLength, fs.statSync(png).size);
+    const viaBridge = await call("ui_api", { path: task.form.images[0].url.replace("/api/task-image?", "/api/task-image-data?") });
+    assert.equal(viaBridge.sc.data.dataUrl, `data:image/png;base64,${fs.readFileSync(png).toString("base64")}`);
     assert.equal((await fetch(base + task.form.images[1].url)).status, 404, "a non-image file is not served");
     assert.equal((await fetch(`${base}/api/task-image?task=${task.key}&i=9`)).status, 404);
     assert.equal((await fetch(`${base}/api/task-image?task=nope&i=0`)).status, 404);

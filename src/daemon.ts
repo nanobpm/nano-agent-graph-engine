@@ -897,8 +897,17 @@ export async function serve(port = Number(process.env.AGE_PORT ?? 0)) {
       if (req.method === "GET" && p === "/api/task-image") {
         const img = host.taskImage(url.searchParams.get("task") ?? "", Number(url.searchParams.get("i")));
         if (!img) return send(res, 404, { error: "no such image" });
+        // Read before the success headers so a vanished/unreadable file reaches the error handler.
+        const bytes = fs.readFileSync(img.file);
         res.writeHead(200, { "content-type": img.type, "cache-control": "no-store", "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'", "x-content-type-options": "nosniff" });
-        return res.end(fs.readFileSync(img.file));
+        return res.end(bytes);
+      }
+      // The same image as a data: URL, for the MCP App view (it runs in the host's iframe and
+      // reaches the engine only through the ui_api JSON bridge, never by URL).
+      if (req.method === "GET" && p === "/api/task-image-data") {
+        const img = host.taskImage(url.searchParams.get("task") ?? "", Number(url.searchParams.get("i")));
+        if (!img) return send(res, 404, { error: "no such image" });
+        return send(res, 200, { dataUrl: `data:${img.type};base64,${fs.readFileSync(img.file).toString("base64")}` });
       }
       if (req.method === "GET" && p === "/api/state") return send(res, 200, host.state(url.searchParams.get("project") || undefined));
       if (req.method === "GET" && (mm = m(/^\/api\/flows\/([^/]+)\/bpmn$/))) {
