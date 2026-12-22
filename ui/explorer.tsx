@@ -528,7 +528,18 @@ function FormImage({ url, remote, alt }: { url: string; remote: boolean; alt: st
   // declared up front): a remote image is offered as a link there instead of a broken <img>.
   if (__APP__ && remote)
     return (
-      <a href={url} target="_blank" rel="noreferrer" className="rounded-md border border-edge p-3 text-xs">
+      <a
+        href={url}
+        target="_blank"
+        rel="noreferrer"
+        className="rounded-md border border-edge p-3 text-xs"
+        // Sandboxed hosts may omit allow-popups: navigate through the host's openLink bridge.
+        onClick={(e) => {
+          if (!app) return;
+          e.preventDefault();
+          void app.openLink({ url }).catch(() => undefined);
+        }}
+      >
         {alt} ↗
       </a>
     );
