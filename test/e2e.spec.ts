@@ -185,7 +185,7 @@ test("Claude Desktop chat: no project, no claude CLI, author + run through MCP o
     fs.rmSync(path.join(home, "AgentGraph/flows/bad.flow.ts"));
 
     const source = `import { defineFlow, defineForms, defineAgents } from "agent-graph-engine";
-export const forms = defineForms({ ok: { title: "Approve {{topic}}?", description: "{{summary}}", fields: { approve: { type: "boolean" } }, required: ["approve"] } });
+export const forms = defineForms({ ok: { title: "Approve {{topic}}?", description: "{{summary}}", images: [{ src: "{{img}}", caption: "Pic of {{topic}}" }, { src: "{{nothing}}" }, { src: "{{secret}}" }, { src: "  {{unset}}  " }], fields: { approve: { type: "boolean" } }, required: ["approve"] } });
 export const agents = defineAgents({ summarize: { schema: { type: "object", properties: { summary: { type: "string" } }, required: ["summary"] } } });
 export const pitch = defineFlow("pitch", (w) => {
   w.task("summarize", { jobType: "senior:summarize", prompt: { resourceId: "summarize.md" } });
@@ -197,7 +197,11 @@ export const pitch = defineFlow("pitch", (w) => {
     assert.match(wr.text, /Deployed: pitch/);
     assert.match((await call("flow_read", { name: "pitch" })).text, /Summarize the topic/);
 
-    const st = await call("flow_start", { flowId: "pitch", variables: { topic: "WASM" } });
+    const png = path.join(home, "pic.png");
+    fs.writeFileSync(png, Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==", "base64"));
+    const secret = path.join(home, "secret.txt");
+    fs.writeFileSync(secret, "do not serve");
+    const st = await call("flow_start", { flowId: "pitch", variables: { topic: "WASM", img: png, nothing: null, secret } });
     const instanceKey = st.text.match(/instance (\d+)/)![1];
 
     // the agent step comes to the chat assistant (no CLI)
@@ -225,8 +229,25 @@ export const pitch = defineFlow("pitch", (w) => {
       return r.sc.data.userTasks?.find((t: any) => t.instanceKey === instanceKey);
     });
     assert.equal(task.form.title, "Approve WASM?");
+    // images: the client gets URLs and captions, never paths; files are served only for this open task
+    assert.equal(task.form.images[0].caption, "Pic of WASM");
+    assert.match(task.form.images[0].url, /^\/api\/task-image\?task=\d+&i=0&v=[0-9a-f]{12}$/);
+    assert.equal(task.form.images.length, 2, "null and whitespace-only sources are left out");
+    assert.match(task.form.images[1].url, /[?&]i=2&/, "a skipped image keeps the later form indexes");
+    assert.ok(!JSON.stringify(task.form).includes(png));
+    const base = ex.sc.url as string;
+    const img = await fetch(base + task.form.images[0].url);
+    assert.equal(img.status, 200);
+    assert.equal(img.headers.get("content-type"), "image/png");
+    assert.equal((await img.arrayBuffer()).byteLength, fs.statSync(png).size);
+    const viaBridge = await call("ui_api", { path: task.form.images[0].url.replace("/api/task-image?", "/api/task-image-data?") });
+    assert.equal(viaBridge.sc.data.dataUrl, `data:image/png;base64,${fs.readFileSync(png).toString("base64")}`);
+    assert.equal((await fetch(base + task.form.images[1].url)).status, 404, "a non-image file is not served");
+    assert.equal((await fetch(`${base}/api/task-image?task=${task.key}&i=9`)).status, 404);
+    assert.equal((await fetch(`${base}/api/task-image?task=nope&i=0`)).status, 404);
     // the user answers in the view
     await call("ui_api", { path: `/api/user-tasks/${task.key}/complete`, body: { variables: { approve: true } } });
+    assert.equal((await fetch(base + task.form.images[0].url)).status, 404, "a completed task serves nothing");
     assert.equal((await call("ui_api", { path: "/api/shutdown" })).isError, true);
 
     const done = await until(async () => {

@@ -358,7 +358,10 @@ export function createServer(project: string): McpServer {
       const t = s.userTasks.find((u: any) => u.key === taskKey);
       if (!t) return text(`No open user task ${taskKey}`, true);
       const form = t.form ?? { title: `${t.flowId}: ${t.elementId}`, fields: { response: { type: "string", title: "Your answer" } }, required: ["response"] };
-      const message = [form.title, form.description].filter(Boolean).join("\n\n") + (t.title ? `\n\n(${t.flowId} — ${t.title})` : "");
+      // A dialog can't show images: list them as links to the explorer's image route.
+      const origin = new URL(c.explorerUrl("")).origin;
+      const images = ((form.images ?? []) as { url: string; caption?: string }[]).map((im, i) => `${i + 1}. ${im.caption ? `${im.caption}: ` : ""}${im.url.startsWith("/") ? origin + im.url : im.url}`);
+      const message = [form.title, form.description, images.length ? `Images:\n${images.join("\n")}` : ""].filter(Boolean).join("\n\n") + (t.title ? `\n\n(${t.flowId} — ${t.title})` : "");
       const askInChat = (why: string) =>
         text(
           `${why} Ask the user (with your ask-the-user/question tool if you have one), then call task_complete with taskKey ${taskKey}.\n\n${message}\n\nFields: ${JSON.stringify(form.fields, null, 2)}${form.required ? `\nRequired: ${form.required.join(", ")}` : ""}\n\nOr answer in the explorer: ${c.explorerUrl(`task=${taskKey}`)}`,

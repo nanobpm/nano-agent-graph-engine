@@ -18,6 +18,7 @@ import { acquireEngineLock, defaultHome, engineDir, findDaemon, projectSlug, pro
 import { explorerHtml } from "./explorer-html.ts";
 import * as explorer from "./explorer-api.ts";
 import { StepPool } from "./step-pool.ts";
+import { isRemote, resolveFormImage } from "./form-images.ts";
 import { parseLimits, Worker, type ActivatedJob, type JobResult } from "./worker.ts";
 import { checkInput, formatInputProblems, type InputProblem } from "./input.ts";
 
@@ -576,10 +577,22 @@ export class Host {
     const human = flow?.humans.find((h) => h.name === t.elementId);
     const form = human ? flow?.forms[human.form] : undefined;
     const variables = inst?.variables ?? {};
-    const fill = (s?: string) => s?.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (_m, k) => {
-      const v = variables[k];
-      return v === undefined ? "" : typeof v === "string" ? v : JSON.stringify(v, null, 2);
-    });
+    const fill = (s?: string) => (s === undefined ? undefined : fillVars(s, variables));
+    // Images: the client gets a URL (http(s) as is, files through /api/task-image) and a caption,
+    // never the file path.
+    // An image whose src is blank or whitespace (a variable not set) is left out; `i` stays the
+    // form's index. Local URLs carry `v`, an opaque hash of the resolved source, so editing the
+    // source variable while the task is open changes the URL and the view reloads the image.
+    const images = form?.images
+      ?.map((im, i) => ({ src: (fill(im.src) ?? "").trim(), i, caption: fill(im.caption) }))
+      .filter((im) => im.src !== "")
+      .map((im) => ({
+        url: isRemote(im.src)
+          ? im.src
+          : `/api/task-image?task=${encodeURIComponent(String(t.key))}&i=${im.i}&v=${crypto.createHash("sha256").update(im.src).digest("hex").slice(0, 12)}`,
+        caption: im.caption,
+        remote: isRemote(im.src),
+      }));
     return {
       key: t.key,
       instanceKey: t.instanceKey,
@@ -588,9 +601,24 @@ export class Host {
       title: this.instanceMeta[t.instanceKey]?.title,
       project: this.projectOf(String(t.instanceKey)),
       formId: human?.form,
-      form: form ? { ...form, title: fill(form.title), description: fill(form.description) } : undefined,
+      form: form ? { ...form, title: fill(form.title), description: fill(form.description), images } : undefined,
       variables,
     };
+  }
+
+  /** The file behind image `i` of an open user task's form. Only images a pending task's form
+   *  names are served, so the route can't be used to read other files. */
+  taskImage(key: string, i: number): { file: string; type: string } | undefined {
+    const snap = this.snapshot();
+    const t = (snap.userTasks ?? []).find((u: any) => u.key === key && u.state === "Created");
+    if (!t) return undefined;
+    const inst = (snap.instances ?? []).find((x: any) => x.key === t.instanceKey);
+    const flowKey = inst?.processId ?? this.instanceMeta[t.instanceKey]?.flowKey;
+    const flow = flowKey ? this.flows.get(flowKey) : undefined;
+    const human = flow?.humans.find((h) => h.name === t.elementId);
+    const im = (human ? flow?.forms[human.form] : undefined)?.images?.[i];
+    if (!im) return undefined;
+    return resolveFormImage(fillVars(im.src, inst?.variables ?? {}).trim(), this.projectOf(String(t.instanceKey)));
   }
 
   /** Everything the clients show. Runs, tasks and incidents are listed for every project
@@ -871,6 +899,21 @@ export async function serve(port = Number(process.env.AGE_PORT ?? 0)) {
     try {
       if (req.method === "GET" && (p === "/" || p === "/index.html")) return send(res, 200, explorerHtml(), "text/html; charset=utf-8");
       if (req.method === "GET" && p === "/api/health") return send(res, 200, { ok: true, pid: process.pid });
+      if (req.method === "GET" && p === "/api/task-image") {
+        const img = host.taskImage(url.searchParams.get("task") ?? "", Number(url.searchParams.get("i")));
+        if (!img) return send(res, 404, { error: "no such image" });
+        // Read before the success headers so a vanished/unreadable file reaches the error handler.
+        const bytes = fs.readFileSync(img.file);
+        res.writeHead(200, { "content-type": img.type, "cache-control": "no-store", "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'", "x-content-type-options": "nosniff" });
+        return res.end(bytes);
+      }
+      // The same image as a data: URL, for the MCP App view (it runs in the host's iframe and
+      // reaches the engine only through the ui_api JSON bridge, never by URL).
+      if (req.method === "GET" && p === "/api/task-image-data") {
+        const img = host.taskImage(url.searchParams.get("task") ?? "", Number(url.searchParams.get("i")));
+        if (!img) return send(res, 404, { error: "no such image" });
+        return send(res, 200, { dataUrl: `data:${img.type};base64,${fs.readFileSync(img.file).toString("base64")}` });
+      }
       if (req.method === "GET" && p === "/api/state") return send(res, 200, host.state(url.searchParams.get("project") || undefined));
       if (req.method === "GET" && (mm = m(/^\/api\/flows\/([^/]+)\/bpmn$/))) {
         const f = host.flows.get(decodeURIComponent(mm[1]));

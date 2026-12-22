@@ -483,6 +483,16 @@ function TaskForm({ task, onDone }: { task: any; onDone: () => void }) {
           </div>
         </div>
         {form.description && <pre className="whitespace-pre-wrap rounded-md bg-inset p-3 text-sm">{form.description}</pre>}
+        {form.images?.length > 0 && (
+          <div className="grid gap-3 sm:grid-cols-2" data-testid="form-images">
+            {form.images.map((im: { url: string; caption?: string; remote?: boolean }, i: number) => (
+              <figure key={i} className="m-0 flex flex-col gap-1">
+                <FormImage url={im.url} remote={!!im.remote} alt={im.caption?.trim() || `Image ${i + 1}`} />
+                {im.caption && <figcaption className="text-xs text-fg-muted">{im.caption}</figcaption>}
+              </figure>
+            ))}
+          </div>
+        )}
         <FormFields form={form} values={values} setValues={setValues} />
         {error && <ErrorText>{error}</ErrorText>}
         <div>
@@ -492,6 +502,54 @@ function TaskForm({ task, onDone }: { task: any; onDone: () => void }) {
         </div>
       </form>
     </Card>
+  );
+}
+
+/** In the MCP App the view lives in the host's iframe, so the daemon's relative /api/task-image
+ *  URLs would resolve against the host: fetch those as data: URLs through the ui_api bridge. */
+function imageSrc(url: string): Promise<string> {
+  if (!__APP__ || !url.startsWith("/api/task-image?")) return Promise.resolve(url);
+  return api(url.replace("/api/task-image?", "/api/task-image-data?")).then((d) => d.dataUrl as string);
+}
+
+function FormImage({ url, remote, alt }: { url: string; remote: boolean; alt: string }) {
+  const [src, setSrc] = useState<string | undefined>(__APP__ ? undefined : url);
+  useEffect(() => {
+    let live = true;
+    imageSrc(url).then(
+      (s) => live && setSrc(s),
+      () => live && setSrc(undefined),
+    );
+    return () => {
+      live = false;
+    };
+  }, [url]);
+  // The MCP App's iframe CSP allows no external image origins (they are arbitrary, so none can be
+  // declared up front): a remote image is offered as a link there instead of a broken <img>.
+  if (__APP__ && remote)
+    return (
+      <a
+        href={url}
+        target="_blank"
+        rel="noreferrer"
+        className="rounded-md border border-edge p-3 text-xs"
+        // Sandboxed hosts may omit allow-popups: navigate through the host's openLink bridge.
+        onClick={(e) => {
+          if (!app) return;
+          e.preventDefault();
+          void app.openLink({ url }).catch(() => undefined);
+        }}
+      >
+        {alt} ↗
+      </a>
+    );
+  if (!src) return <div className="rounded-md border border-edge p-3 text-xs text-fg-muted">{alt}</div>;
+  // A data: URL can't be opened as a top-level link, so only real URLs get one.
+  const img = <img src={src} alt={alt} className="w-full rounded-md border border-edge" />;
+  return src.startsWith("data:") ? img : (
+    <a href={src} target="_blank" rel="noreferrer">
+      {img}
+    </a>
   );
 }
 
