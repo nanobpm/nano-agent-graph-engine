@@ -5,6 +5,9 @@ export interface DaemonInfo {
     /** The project this client acts on (the engine itself serves every project). */
     project: string;
     startedAt: string;
+    /** The engine build (absent in older engines), and the folder it runs from. */
+    version?: string;
+    entry?: string;
 }
 /** The engine's home: one engine per user, for every project (AGE_STATE_DIR moves it). */
 export declare function engineDir(): string;
@@ -29,6 +32,20 @@ export declare function acquireEngineLock(dir?: string): () => void;
 /** Find the user's engine or start it detached (it outlives the Claude session, so
  *  timers and long agent jobs keep running), and make sure it knows `project`. */
 export declare function ensureDaemon(project: string): Promise<DaemonInfo>;
+/** starting.lock: whoever holds it is the only one that may start an engine. Returns its
+ *  release, or undefined while another live client holds it. The holder keeps it fresh, so it
+ *  can span a restart; a lock whose owner died, or that is 15 s old, is taken over. */
+export declare function takeStartLock(dir: string): (() => void) | undefined;
+/** Stop the running engine (if any) and start one from this install. The start lock is held
+ *  throughout, so a client of another install waits for ours instead of starting its own.
+ *  Without `force`, the engine itself refuses while steps run. */
+export declare function restartDaemon(project: string, force?: boolean): Promise<{
+    old?: DaemonInfo;
+    info: DaemonInfo;
+}>;
+/** Why a restart without --force is refused. The running engine sends this too, and it may be
+ *  another install than the client's, so the client adds the command to run. */
+export declare function busyMessage(n: number): string;
 export declare function api<T = any>(info: DaemonInfo, p: string, body?: unknown): Promise<T>;
 /** A prompt's file for a `prompt: { resourceId }` binding: flows/prompts/<id>, or, for ids
  *  that carry their folder as nano-workforce's do ("prompts/fix-ci.md"), flows/<id>. */

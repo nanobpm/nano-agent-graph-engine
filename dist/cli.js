@@ -1719,10 +1719,10 @@ function mergeDefs(...defs) {
 function cloneDef(schema) {
   return mergeDefs(schema._zod.def);
 }
-function getElementAtPath(obj, path16) {
-  if (!path16)
+function getElementAtPath(obj, path17) {
+  if (!path17)
     return obj;
-  return path16.reduce((acc, key) => acc?.[key], obj);
+  return path17.reduce((acc, key) => acc?.[key], obj);
 }
 function promiseAllObject(promisesObj) {
   const keys = Object.keys(promisesObj);
@@ -1981,11 +1981,11 @@ function explicitlyAborted(x, startIndex = 0) {
   }
   return false;
 }
-function prefixIssues(path16, issues) {
+function prefixIssues(path17, issues) {
   return issues.map((iss) => {
     var _a3;
     (_a3 = iss).path ?? (_a3.path = []);
-    iss.path.unshift(path16);
+    iss.path.unshift(path17);
     return iss;
   });
 }
@@ -2518,16 +2518,16 @@ function flattenError(error64, mapper = (issue2) => issue2.message) {
 }
 function formatError(error64, mapper = (issue2) => issue2.message) {
   const fieldErrors = { _errors: [] };
-  const processError = (error65, path16 = []) => {
+  const processError = (error65, path17 = []) => {
     for (const issue2 of error65.issues) {
       if (issue2.code === "invalid_union" && issue2.errors.length) {
-        issue2.errors.map((issues) => processError({ issues }, [...path16, ...issue2.path]));
+        issue2.errors.map((issues) => processError({ issues }, [...path17, ...issue2.path]));
       } else if (issue2.code === "invalid_key") {
-        processError({ issues: issue2.issues }, [...path16, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path17, ...issue2.path]);
       } else if (issue2.code === "invalid_element") {
-        processError({ issues: issue2.issues }, [...path16, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path17, ...issue2.path]);
       } else {
-        const fullpath = [...path16, ...issue2.path];
+        const fullpath = [...path17, ...issue2.path];
         if (fullpath.length === 0) {
           fieldErrors._errors.push(mapper(issue2));
         } else {
@@ -2566,17 +2566,17 @@ function formatError(error64, mapper = (issue2) => issue2.message) {
 }
 function treeifyError(error64, mapper = (issue2) => issue2.message) {
   const result = { errors: [] };
-  const processError = (error65, path16 = []) => {
+  const processError = (error65, path17 = []) => {
     var _a3;
     for (const issue2 of error65.issues) {
       if (issue2.code === "invalid_union" && issue2.errors.length) {
-        issue2.errors.map((issues) => processError({ issues }, [...path16, ...issue2.path]));
+        issue2.errors.map((issues) => processError({ issues }, [...path17, ...issue2.path]));
       } else if (issue2.code === "invalid_key") {
-        processError({ issues: issue2.issues }, [...path16, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path17, ...issue2.path]);
       } else if (issue2.code === "invalid_element") {
-        processError({ issues: issue2.issues }, [...path16, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path17, ...issue2.path]);
       } else {
-        const fullpath = [...path16, ...issue2.path];
+        const fullpath = [...path17, ...issue2.path];
         if (fullpath.length === 0) {
           result.errors.push(mapper(issue2));
           continue;
@@ -2615,8 +2615,8 @@ function treeifyError(error64, mapper = (issue2) => issue2.message) {
 }
 function toDotPath(_path) {
   const segs = [];
-  const path16 = _path.map((seg) => typeof seg === "object" ? seg.key : seg);
-  for (const seg of path16) {
+  const path17 = _path.map((seg) => typeof seg === "object" ? seg.key : seg);
+  for (const seg of path17) {
     if (typeof seg === "number")
       segs.push(`[${seg}]`);
     else if (typeof seg === "symbol")
@@ -20648,13 +20648,13 @@ function resolveRef(ref, ctx) {
   if (!ref.startsWith("#")) {
     throw new Error("External $ref is not supported, only local refs (#/...) are allowed");
   }
-  const path16 = ref.slice(1).split("/").filter(Boolean);
-  if (path16.length === 0) {
+  const path17 = ref.slice(1).split("/").filter(Boolean);
+  if (path17.length === 0) {
     return ctx.rootSchema;
   }
   const defsKey = ctx.version === "draft-2020-12" ? "$defs" : "definitions";
-  if (path16[0] === defsKey) {
-    const key = path16[1] === void 0 ? void 0 : decodeJSONPointerSegment(path16[1]);
+  if (path17[0] === defsKey) {
+    const key = path17[1] === void 0 ? void 0 : decodeJSONPointerSegment(path17[1]);
     if (!key || !ctx.defs[key]) {
       throw new Error(`Reference not found: ${ref}`);
     }
@@ -22011,9 +22011,9 @@ function bind(fn, target) {
 function assign(target, ...others) {
   return Object.assign(target, ...others);
 }
-function set2(target, path16, value) {
+function set2(target, path17, value) {
   let currentTarget = target;
-  forEach(path16, function(key, idx) {
+  forEach(path17, function(key, idx) {
     if (typeof key !== "number" && typeof key !== "string") {
       throw new Error("illegal key type: " + typeof key + ". Key should be of type number or string.");
     }
@@ -22023,7 +22023,7 @@ function set2(target, path16, value) {
     if (key === "__proto__") {
       throw new Error("illegal key: __proto__");
     }
-    let nextKey = path16[idx + 1];
+    let nextKey = path17[idx + 1];
     let nextTarget = currentTarget[key];
     if (isDefined(nextKey) && isNil(nextTarget)) {
       nextTarget = currentTarget[key] = isNaN(+nextKey) ? {} : [];
@@ -29059,35 +29059,119 @@ var init_dist7 = __esm({
   }
 });
 
-// src/paths.ts
+// src/version.ts
+var version_exports = {};
+__export(version_exports, {
+  ENGINE_ENTRY: () => ENGINE_ENTRY,
+  ENGINE_VERSION: () => ENGINE_VERSION,
+  compareVersions: () => compareVersions,
+  installCommand: () => installCommand,
+  staleNote: () => staleNote
+});
 import fs from "node:fs";
 import path from "node:path";
-import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
+function installCommand(args, { platform, execPath, electron, PATH, stateDir, exists = fs.existsSync } = {
+  platform: process.platform,
+  execPath: process.execPath,
+  electron: process.versions.electron,
+  PATH: process.env.PATH,
+  stateDir: process.env.AGE_STATE_DIR
+}) {
+  const cli = ["cli.js", "cli.ts"].map((f2) => path.join(ENGINE_ENTRY, f2));
+  const win = platform === "win32";
+  const quote = (p2) => win ? `"${p2}"` : `'${p2.replaceAll("'", "'\\''")}'`;
+  const setEnv = (name2, value) => win ? `set "${name2}=${value}" && ` : `${name2}=${value} `;
+  const dir = stateDir === void 0 ? void 0 : (win ? path.win32 : path.posix).resolve(stateDir);
+  const state = dir === void 0 ? "" : setEnv("AGE_STATE_DIR", win ? dir : quote(dir));
+  const run = (node2) => `${state}${node2} ${quote(fs.existsSync(cli[0]) ? cli[0] : cli[1])} ${args}`;
+  if (electron) return run(`${setEnv("ELECTRON_RUN_AS_NODE", "1")}${quote(execPath)}`);
+  const first = win ? PATH?.split(";").map((d2) => path.win32.join(d2, "node.exe")).find((f2) => exists(f2)) : void 0;
+  if (first?.toLowerCase() === execPath.toLowerCase()) return run("node");
+  return run(quote(execPath));
+}
+function compareVersions(a, b) {
+  const n = (v2) => v2.split("-")[0].split(".").map((x2) => parseInt(x2, 10) || 0);
+  const [x, y] = [n(a), n(b)];
+  for (let i = 0; i < 3; i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) - (y[i] ?? 0);
+  return 0;
+}
+function staleNote(engine, self2 = ENGINE_VERSION) {
+  if (self2 === "unknown") return void 0;
+  const fix = `Restart it with \`${installCommand("restart")}\` (runs keep their state).`;
+  if (!engine.version) return `The running engine is older than this install (${self2}) and doesn't report a version. ${fix}`;
+  if (engine.version === "unknown" || compareVersions(engine.version, self2) >= 0) return void 0;
+  return `The running engine is ${engine.version}, this install is ${self2}: new features won't work until it restarts. ${fix}`;
+}
+var ENGINE_VERSION, ENGINE_ENTRY;
+var init_version = __esm({
+  "src/version.ts"() {
+    "use strict";
+    ENGINE_VERSION = (() => {
+      if ("0.20.0") return "0.20.0";
+      try {
+        let dir = path.dirname(fileURLToPath(import.meta.url));
+        while (path.dirname(dir) !== dir) {
+          const f2 = path.join(dir, "package.json");
+          if (fs.existsSync(f2)) return JSON.parse(fs.readFileSync(f2, "utf8")).version;
+          dir = path.dirname(dir);
+        }
+      } catch {
+      }
+      return "unknown";
+    })();
+    ENGINE_ENTRY = path.dirname(fileURLToPath(import.meta.url));
+  }
+});
+
+// src/paths.ts
+var paths_exports = {};
+__export(paths_exports, {
+  acquireEngineLock: () => acquireEngineLock,
+  api: () => api,
+  busyMessage: () => busyMessage,
+  defaultHome: () => defaultHome,
+  engineDir: () => engineDir,
+  ensureDaemon: () => ensureDaemon,
+  findDaemon: () => findDaemon,
+  legacyStateDir: () => legacyStateDir,
+  projectSlug: () => projectSlug,
+  promptFile: () => promptFile,
+  resolveProject: () => resolveProject,
+  restartDaemon: () => restartDaemon,
+  takeStartLock: () => takeStartLock
+});
+import fs2 from "node:fs";
+import path2 from "node:path";
+import { spawn } from "node:child_process";
+import { fileURLToPath as fileURLToPath2 } from "node:url";
 import crypto2 from "node:crypto";
 function engineDir() {
-  return path.resolve(process.env.AGE_STATE_DIR ?? path.join(process.env.HOME ?? "/tmp", ".agent-graph"));
+  return path2.resolve(process.env.AGE_STATE_DIR ?? path2.join(process.env.HOME ?? "/tmp", ".agent-graph"));
+}
+function legacyStateDir(project2) {
+  return path2.join(path2.resolve(project2), ".agent-graph");
 }
 function projectSlug(project2) {
-  const abs = path.resolve(project2);
-  let base = path.basename(abs).replace(/[^A-Za-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32) || "project";
+  const abs = path2.resolve(project2);
+  let base = path2.basename(abs).replace(/[^A-Za-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32) || "project";
   if (!/^[A-Za-z]/.test(base)) base = `p-${base}`;
   return `${base}-${crypto2.createHash("sha1").update(abs).digest("hex").slice(0, 4)}`;
 }
 function defaultHome() {
-  return process.env.AGE_HOME ?? path.join(process.env.HOME ?? "/tmp", "AgentGraph");
+  return process.env.AGE_HOME ?? path2.join(process.env.HOME ?? "/tmp", "AgentGraph");
 }
 function resolveProject(start = process.env.AGE_PROJECT ?? process.env.CLAUDE_PROJECT_DIR ?? process.cwd()) {
-  if (process.env.AGE_PROJECT && start === process.env.AGE_PROJECT) return path.resolve(start);
-  const s = path.resolve(start);
-  const home = path.resolve(process.env.HOME ?? "/");
+  if (process.env.AGE_PROJECT && start === process.env.AGE_PROJECT) return path2.resolve(start);
+  const s = path2.resolve(start);
+  const home = path2.resolve(process.env.HOME ?? "/");
   if (s === "/" || s === home) return defaultHome();
   let git;
   for (let dir = s; ; ) {
     if (dir === home) break;
-    if (fs.existsSync(path.join(dir, "flows"))) return dir;
-    if (!git && fs.existsSync(path.join(dir, ".git"))) git = dir;
-    const up = path.dirname(dir);
+    if (fs2.existsSync(path2.join(dir, "flows"))) return dir;
+    if (!git && fs2.existsSync(path2.join(dir, ".git"))) git = dir;
+    const up = path2.dirname(dir);
     if (up === dir) break;
     dir = up;
   }
@@ -29102,10 +29186,10 @@ function alive(pid) {
   }
 }
 async function findDaemon(project2 = defaultHome()) {
-  const f2 = path.join(engineDir(), "daemon.json");
+  const f2 = path2.join(engineDir(), "daemon.json");
   let info;
   try {
-    info = JSON.parse(fs.readFileSync(f2, "utf8"));
+    info = JSON.parse(fs2.readFileSync(f2, "utf8"));
   } catch {
     return void 0;
   }
@@ -29113,71 +29197,147 @@ async function findDaemon(project2 = defaultHome()) {
   for (let i = 0; i < 5; i++) {
     try {
       const r2 = await fetch(`${info.url}/api/health`, { signal: AbortSignal.timeout(1500 + i * 1e3) });
-      if (r2.ok) return { ...info, project: path.resolve(project2) };
+      if (r2.ok) return { ...info, project: path2.resolve(project2) };
     } catch {
     }
     if (!alive(info.pid)) return void 0;
   }
   return void 0;
 }
-function acquireEngineLock(dir = engineDir()) {
-  fs.mkdirSync(dir, { recursive: true });
-  const lock = path.join(dir, "engine.lock");
-  for (let attempt = 0; attempt < 3; attempt++) {
-    try {
-      fs.writeFileSync(lock, String(process.pid), { flag: "wx" });
-      return () => {
-        try {
-          if (fs.readFileSync(lock, "utf8").trim() === String(process.pid)) fs.rmSync(lock, { force: true });
-        } catch {
-        }
-      };
-    } catch {
-      const owner = Number(fs.readFileSync(lock, "utf8").trim());
-      if (owner && owner !== process.pid && alive(owner)) {
-        throw new Error(`another engine (pid ${owner}) owns ${dir}; one engine per state dir`);
-      }
-      fs.rmSync(lock, { force: true });
-    }
+function withLockFiles(dir, fn) {
+  fs2.mkdirSync(dir, { recursive: true });
+  const db = new (sqlite()).DatabaseSync(path2.join(dir, "locks.db"));
+  try {
+    db.exec("PRAGMA busy_timeout = 10000");
+    db.exec("BEGIN EXCLUSIVE");
+    return fn();
+  } finally {
+    db.close();
   }
-  throw new Error(`could not take ${lock}`);
+}
+function sqlite() {
+  const warn = process.emitWarning;
+  process.emitWarning = () => {
+  };
+  try {
+    return process.getBuiltinModule("node:sqlite");
+  } finally {
+    process.emitWarning = warn;
+  }
+}
+function lockOwner(lock) {
+  try {
+    return Number(fs2.readFileSync(lock, "utf8").trim()) || 0;
+  } catch (e) {
+    if (e?.code === "ENOENT") return void 0;
+    throw e;
+  }
+}
+function takeLock(dir, name2, stale) {
+  const lock = path2.join(dir, name2);
+  return withLockFiles(dir, () => {
+    const owner = lockOwner(lock);
+    if (owner !== void 0) {
+      const age = Date.now() - (fs2.statSync(lock, { throwIfNoEntry: false })?.mtimeMs ?? 0);
+      if (!stale(owner, age)) return owner;
+      fs2.rmSync(lock, { force: true });
+    }
+    try {
+      fs2.writeFileSync(lock, String(process.pid), { flag: "wx" });
+    } catch (e) {
+      if (e?.code === "EEXIST") return lockOwner(lock) ?? 0;
+      throw e;
+    }
+    return () => {
+      try {
+        withLockFiles(dir, () => {
+          if (lockOwner(lock) === process.pid) fs2.rmSync(lock, { force: true });
+        });
+      } catch {
+      }
+    };
+  });
+}
+function acquireEngineLock(dir = engineDir()) {
+  const got = takeLock(dir, "engine.lock", (owner, age) => owner ? owner === process.pid || !alive(owner) : age > 5e3);
+  if (typeof got === "number") throw new Error(`another engine (pid ${got || "unknown"}) owns ${dir}; one engine per state dir`);
+  return got;
 }
 async function ensureDaemon(project2) {
   let info = await findDaemon(project2);
   if (!info) info = await startDaemon(project2);
-  await api(info, "/api/projects", { path: path.resolve(project2) });
+  await api(info, "/api/projects", { path: path2.resolve(project2) });
   return info;
 }
+function takeStartLock(dir) {
+  const release = takeLock(dir, "starting.lock", (owner, age) => age > 15e3 || owner !== 0 && !alive(owner));
+  if (typeof release === "number") return void 0;
+  const lock = path2.join(dir, "starting.lock");
+  const fresh = setInterval(() => {
+    try {
+      if (lockOwner(lock) === process.pid) fs2.utimesSync(lock, /* @__PURE__ */ new Date(), /* @__PURE__ */ new Date());
+    } catch {
+    }
+  }, 2e3);
+  fresh.unref();
+  return () => {
+    clearInterval(fresh);
+    release();
+  };
+}
 async function startDaemon(project2) {
-  const dir = engineDir();
-  fs.mkdirSync(dir, { recursive: true });
-  const lock = path.join(dir, "starting.lock");
-  let mine = false;
+  const release = takeStartLock(engineDir());
   try {
-    fs.writeFileSync(lock, String(process.pid), { flag: "wx" });
-    mine = true;
-  } catch {
-    if (Date.now() - fs.statSync(lock).mtimeMs > 15e3) {
-      fs.rmSync(lock, { force: true });
-      return startDaemon(project2);
-    }
-  }
-  try {
-    if (mine) spawnDaemon(dir);
-    for (let i = 0; i < 150; i++) {
-      await new Promise((r2) => setTimeout(r2, 100));
-      const info = await findDaemon(project2);
-      if (info) return info;
-    }
+    if (release) spawnDaemon(engineDir());
+    return await waitForDaemon(project2);
   } finally {
-    if (mine) fs.rmSync(lock, { force: true });
+    release?.();
   }
-  throw new Error(`engine did not start; see ${path.join(dir, "daemon.log")}`);
+}
+async function waitForDaemon(project2) {
+  for (let i = 0; i < 150; i++) {
+    await new Promise((r2) => setTimeout(r2, 100));
+    const info = await findDaemon(project2);
+    if (info) return info;
+  }
+  throw new Error(`engine did not start; see ${path2.join(engineDir(), "daemon.log")}`);
+}
+async function restartDaemon(project2, force = false) {
+  let release = takeStartLock(engineDir());
+  for (const end = Date.now() + 2e4; !release; release = takeStartLock(engineDir())) {
+    if (Date.now() > end) throw new Error("another client is starting or restarting the engine; try again");
+    await new Promise((r2) => setTimeout(r2, 100));
+  }
+  const busy = (why) => new Error(`${why}: \`${installCommand("restart --force")}\``);
+  try {
+    const old = await findDaemon(project2);
+    if (old) {
+      if (!force) {
+        const { running = [] } = await api(old, "/api/state");
+        if (running.length) throw busy(busyMessage(running.length));
+      }
+      await api(old, "/api/shutdown", { ifIdle: !force }).catch((e) => {
+        throw e?.status === 409 ? busy(e.message) : e;
+      });
+      if (!await waitForExit(old.pid)) throw new Error(`the engine (pid ${old.pid}) did not exit; stop it yourself and run \`${installCommand("up")}\``);
+    }
+    spawnDaemon(engineDir());
+    const info = await waitForDaemon(project2);
+    if (info.version !== ENGINE_VERSION || info.entry !== ENGINE_ENTRY)
+      throw new Error(`another engine (${info.version ?? "unversioned"}, ${info.entry ?? "unknown install"}, pid ${info.pid}) started during the restart, not this install's (${ENGINE_VERSION}, ${ENGINE_ENTRY}); run \`${installCommand("restart")}\` again`);
+    await api(info, "/api/projects", { path: path2.resolve(project2) });
+    return { old, info };
+  } finally {
+    release();
+  }
+}
+function busyMessage(n) {
+  return `${n} step(s) are running and would be interrupted; wait for them, or restart with --force`;
 }
 function spawnDaemon(dir) {
-  const here = path.dirname(fileURLToPath(import.meta.url));
-  const cli = fs.existsSync(path.join(here, "cli.js")) ? path.join(here, "cli.js") : path.join(here, "cli.ts");
-  const out = fs.openSync(path.join(dir, "daemon.log"), "a");
+  const here = path2.dirname(fileURLToPath2(import.meta.url));
+  const cli = fs2.existsSync(path2.join(here, "cli.js")) ? path2.join(here, "cli.js") : path2.join(here, "cli.ts");
+  const out = fs2.openSync(path2.join(dir, "daemon.log"), "a");
   const { AGE_PROJECT: _p, ...env } = process.env;
   const child = spawn(process.execPath, [cli, "daemon"], { detached: true, stdio: ["ignore", out, out], env, cwd: dir });
   child.unref();
@@ -29190,30 +29350,39 @@ async function api(info, p2, body2) {
   });
   const text2 = await r2.text();
   const data = r2.headers.get("content-type")?.includes("json") ? JSON.parse(text2) : text2;
-  if (!r2.ok) throw new Error(data?.error ?? `HTTP ${r2.status}`);
+  if (!r2.ok) throw Object.assign(new Error(data?.error ?? `HTTP ${r2.status}`), { status: r2.status });
   return data;
 }
 function promptFile(projectDir, resourceId) {
-  const inPrompts = path.join(projectDir, "flows", "prompts", resourceId);
-  if (fs.existsSync(inPrompts)) return inPrompts;
-  const inFlows = path.join(projectDir, "flows", resourceId);
-  return fs.existsSync(inFlows) ? inFlows : inPrompts;
+  const inPrompts = path2.join(projectDir, "flows", "prompts", resourceId);
+  if (fs2.existsSync(inPrompts)) return inPrompts;
+  const inFlows = path2.join(projectDir, "flows", resourceId);
+  return fs2.existsSync(inFlows) ? inFlows : inPrompts;
+}
+async function waitForExit(pid, ms = 1e4) {
+  const end = Date.now() + ms;
+  while (alive(pid)) {
+    if (Date.now() > end) return false;
+    await new Promise((r2) => setTimeout(r2, 100));
+  }
+  return true;
 }
 var init_paths = __esm({
   "src/paths.ts"() {
     "use strict";
+    init_version();
   }
 });
 
 // src/layout.ts
-import fs2 from "node:fs";
-import path2 from "node:path";
+import fs3 from "node:fs";
+import path3 from "node:path";
 import crypto3 from "node:crypto";
 import { Worker } from "node:worker_threads";
 import { createRequire } from "node:module";
 function threadUrl() {
   const js = new URL("./layout-thread.js", import.meta.url);
-  return fs2.existsSync(js) ? js : new URL("./layout-thread.ts", import.meta.url);
+  return fs3.existsSync(js) ? js : new URL("./layout-thread.ts", import.meta.url);
 }
 function layoutV2(xml3, file2) {
   let p2 = pending.get(file2);
@@ -29223,8 +29392,8 @@ function layoutV2(xml3, file2) {
     w2.unref();
     w2.once("message", (out) => {
       try {
-        fs2.mkdirSync(path2.dirname(file2), { recursive: true });
-        fs2.writeFileSync(file2, out);
+        fs3.mkdirSync(path3.dirname(file2), { recursive: true });
+        fs3.writeFileSync(file2, out);
       } catch {
       }
       resolve(out);
@@ -29236,10 +29405,10 @@ function layoutV2(xml3, file2) {
   return p2;
 }
 async function layoutXml(xml3) {
-  const file2 = path2.join(cacheDir(), `${crypto3.createHash("sha256").update(`${workflowVersion}
+  const file2 = path3.join(cacheDir(), `${crypto3.createHash("sha256").update(`${workflowVersion}
 ${xml3}`).digest("hex").slice(0, 32)}.bpmn`);
   try {
-    return fs2.readFileSync(file2, "utf8");
+    return fs3.readFileSync(file2, "utf8");
   } catch {
   }
   const v2 = layoutV2(xml3, file2);
@@ -29273,15 +29442,15 @@ var init_layout = __esm({
     workflowVersion = (() => {
       if ("0.20.0") return "0.20.0";
       try {
-        let dir = path2.dirname(createRequire(import.meta.url).resolve("@nanobpm/workflow"));
-        while (!fs2.existsSync(path2.join(dir, "package.json")) && path2.dirname(dir) !== dir) dir = path2.dirname(dir);
-        return JSON.parse(fs2.readFileSync(path2.join(dir, "package.json"), "utf8")).version;
+        let dir = path3.dirname(createRequire(import.meta.url).resolve("@nanobpm/workflow"));
+        while (!fs3.existsSync(path3.join(dir, "package.json")) && path3.dirname(dir) !== dir) dir = path3.dirname(dir);
+        return JSON.parse(fs3.readFileSync(path3.join(dir, "package.json"), "utf8")).version;
       } catch {
         return "unknown";
       }
     })();
     budgetMs = () => Number(process.env.AGE_LAYOUT_MS ?? 5e3);
-    cacheDir = () => path2.join(engineDir(), "layout-cache");
+    cacheDir = () => path3.join(engineDir(), "layout-cache");
     pending = /* @__PURE__ */ new Map();
   }
 });
@@ -29308,25 +29477,25 @@ __export(agents_exports, {
   which: () => which,
   writeAgentsFile: () => writeAgentsFile
 });
-import fs3 from "node:fs";
-import path3 from "node:path";
+import fs4 from "node:fs";
+import path4 from "node:path";
 function rankOf(jobType2) {
   const m2 = /^([a-z][a-z0-9-]*):([^:]+)$/.exec(jobType2);
   return m2?.[1];
 }
 function agentsFile() {
-  return path3.join(engineDir(), "agents.json");
+  return path4.join(engineDir(), "agents.json");
 }
 function readAgentsFile() {
   try {
-    return JSON.parse(fs3.readFileSync(agentsFile(), "utf8"));
+    return JSON.parse(fs4.readFileSync(agentsFile(), "utf8"));
   } catch {
     return {};
   }
 }
 function writeAgentsFile(f2) {
-  fs3.mkdirSync(path3.dirname(agentsFile()), { recursive: true });
-  fs3.writeFileSync(agentsFile(), JSON.stringify(f2, null, 2) + "\n");
+  fs4.mkdirSync(path4.dirname(agentsFile()), { recursive: true });
+  fs4.writeFileSync(agentsFile(), JSON.stringify(f2, null, 2) + "\n");
 }
 function allProfiles(flowProfiles = {}, file2 = readAgentsFile()) {
   const out = {};
@@ -29336,18 +29505,18 @@ function allProfiles(flowProfiles = {}, file2 = readAgentsFile()) {
   return out;
 }
 function which(command, cwd) {
-  if (path3.isAbsolute(command)) return fs3.existsSync(command) ? command : void 0;
+  if (path4.isAbsolute(command)) return fs4.existsSync(command) ? command : void 0;
   if (command.includes("/")) {
-    const f2 = path3.resolve(cwd ?? process.cwd(), command);
-    return fs3.existsSync(f2) ? f2 : void 0;
+    const f2 = path4.resolve(cwd ?? process.cwd(), command);
+    return fs4.existsSync(f2) ? f2 : void 0;
   }
   if (found.has(command)) return found.get(command);
   const home = process.env.HOME ?? "";
   const dirs = [...(process.env.PATH ?? "").split(":"), `${home}/.local/bin`, `${home}/.claude/local`, `${home}/.opencode/bin`, "/opt/homebrew/bin", "/usr/local/bin"];
   let hit;
   for (const d2 of dirs) {
-    const f2 = d2 && path3.join(d2, command);
-    if (f2 && fs3.existsSync(f2)) {
+    const f2 = d2 && path4.join(d2, command);
+    if (f2 && fs4.existsSync(f2)) {
       hit = f2;
       break;
     }
@@ -29492,7 +29661,7 @@ function commandOf(name2, p2) {
 function anyAgentInstalled() {
   const file2 = readAgentsFile();
   if (file2.default) return true;
-  const yours = Object.entries(file2.profiles ?? {}).some(([n, p2]) => !path3.isAbsolute(commandOf(n, p2)) && commandOf(n, p2).includes("/") || which(commandOf(n, p2)));
+  const yours = Object.entries(file2.profiles ?? {}).some(([n, p2]) => !path4.isAbsolute(commandOf(n, p2)) && commandOf(n, p2).includes("/") || which(commandOf(n, p2)));
   return yours || AUTO_ORDER.some((n) => which(commandOf(n, BUILTIN_PROFILES[n])));
 }
 function launch(name2, p2, model, cwd) {
@@ -30965,7 +31134,7 @@ var init_nanobpmn_engine = __esm({
        * @param {string} body
        * @returns {string}
        */
-      handle(method, path16, headers_json, body2) {
+      handle(method, path17, headers_json, body2) {
         let deferred5_0;
         let deferred5_1;
         try {
@@ -30974,7 +31143,7 @@ var init_nanobpmn_engine = __esm({
           try {
             ptr0 = passStringToWasm0(method, wasm.__wbindgen_export3, wasm.__wbindgen_export4);
             len0 = WASM_VECTOR_LEN;
-            ptr1 = passStringToWasm0(path16, wasm.__wbindgen_export3, wasm.__wbindgen_export4);
+            ptr1 = passStringToWasm0(path17, wasm.__wbindgen_export3, wasm.__wbindgen_export4);
             len1 = WASM_VECTOR_LEN;
             ptr2 = passStringToWasm0(headers_json, wasm.__wbindgen_export3, wasm.__wbindgen_export4);
             len2 = WASM_VECTOR_LEN;
@@ -31953,18 +32122,18 @@ var init_nanobpmn_engine = __esm({
 });
 
 // src/wasm.ts
-import fs4 from "node:fs";
+import fs5 from "node:fs";
 import { createRequire as createRequire2 } from "node:module";
 function wasmPath() {
   const local = new URL("./nanobpmn_engine_bg.wasm", import.meta.url);
-  if (fs4.existsSync(local)) return local.pathname;
+  if (fs5.existsSync(local)) return local.pathname;
   const req = createRequire2(import.meta.url);
   const pkg = req.resolve("@nanobpm/engine-wasm/readmodel");
   return pkg.replace(/nanobpmn_engine\.js$/, "nanobpmn_engine_bg.wasm");
 }
 function newEngine() {
   if (!ready) {
-    initSync({ module: fs4.readFileSync(wasmPath()) });
+    initSync({ module: fs5.readFileSync(wasmPath()) });
     ready = true;
   }
   return new TestEngine();
@@ -32096,13 +32265,13 @@ var init_input = __esm({
 });
 
 // src/resolve-hook.ts
-import fs5 from "node:fs";
+import fs6 from "node:fs";
 import module from "node:module";
 function installResolveHook() {
   if (installed) return;
   installed = true;
   const js = new URL("./index.js", import.meta.url);
-  const target = fs5.existsSync(js) ? js.href : new URL("./index.ts", import.meta.url).href;
+  const target = fs6.existsSync(js) ? js.href : new URL("./index.ts", import.meta.url).href;
   module.registerHooks({
     resolve(specifier, context, next) {
       if (ENGINE_SPECIFIERS.includes(specifier)) return { url: target, shortCircuit: true };
@@ -32120,23 +32289,23 @@ var init_resolve_hook = __esm({
 });
 
 // src/typecheck.ts
-import fs6 from "node:fs";
-import path4 from "node:path";
+import fs7 from "node:fs";
+import path5 from "node:path";
 import { createRequire as createRequire3 } from "node:module";
-import { fileURLToPath as fileURLToPath2 } from "node:url";
+import { fileURLToPath as fileURLToPath3 } from "node:url";
 function typecheckKit() {
-  const here = path4.dirname(fileURLToPath2(import.meta.url));
-  for (const dir of [path4.join(here, "typecheck"), path4.join(here, "..", "dist", "typecheck")])
-    if (fs6.existsSync(path4.join(dir, "ts.cjs"))) return dir;
+  const here = path5.dirname(fileURLToPath3(import.meta.url));
+  for (const dir of [path5.join(here, "typecheck"), path5.join(here, "..", "dist", "typecheck")])
+    if (fs7.existsSync(path5.join(dir, "ts.cjs"))) return dir;
   return void 0;
 }
 function loadTs(kit) {
-  return tsCache ??= createRequire3(path4.join(kit, "ts.cjs"))("./ts.cjs");
+  return tsCache ??= createRequire3(path5.join(kit, "ts.cjs"))("./ts.cjs");
 }
 function typecheckFlows(files) {
   const kit = typecheckKit();
   if (!kit) return void 0;
-  const roots = files.filter((f2) => /\.(ts|mts)$/.test(f2)).map((f2) => path4.resolve(f2));
+  const roots = files.filter((f2) => /\.(ts|mts)$/.test(f2)).map((f2) => path5.resolve(f2));
   const out = new Map(roots.map((f2) => [f2, []]));
   if (!roots.length) return out;
   const ts = loadTs(kit);
@@ -32151,9 +32320,9 @@ function typecheckFlows(files) {
     skipLibCheck: true,
     lib: ["lib.es2023.d.ts"],
     types: ["node"],
-    typeRoots: [path4.join(kit, "node_modules", "@types")],
+    typeRoots: [path5.join(kit, "node_modules", "@types")],
     // The engine's import names resolve to the kit, like the engine's resolve hook.
-    paths: Object.fromEntries(ENGINE_SPECIFIERS.map((s) => [s, [path4.join(kit, "agent-graph-engine", "index.d.ts")]]))
+    paths: Object.fromEntries(ENGINE_SPECIFIERS.map((s) => [s, [path5.join(kit, "agent-graph-engine", "index.d.ts")]]))
   };
   const program = ts.createProgram(roots, options);
   const diags = [...program.getSyntacticDiagnostics(), ...program.getSemanticDiagnostics(), ...program.getGlobalDiagnostics()];
@@ -32163,11 +32332,11 @@ function typecheckFlows(files) {
       for (const list of out.values()) list.push({ severity: "error", message: `TS${d2.code}: ${message}`, file: "", line: 0, column: 0, code: d2.code });
       continue;
     }
-    const file2 = path4.resolve(d2.file.fileName);
-    if (file2.startsWith(kit) || file2.includes(`${path4.sep}node_modules${path4.sep}`)) continue;
+    const file2 = path5.resolve(d2.file.fileName);
+    if (file2.startsWith(kit) || file2.includes(`${path5.sep}node_modules${path5.sep}`)) continue;
     const { line, character } = d2.file.getLineAndCharacterOfPosition(d2.start ?? 0);
     const owners = out.has(file2) ? [file2] : [roots[0]];
-    const where = path4.relative(path4.dirname(path4.dirname(owners[0])), file2) || path4.basename(file2);
+    const where = path5.relative(path5.dirname(path5.dirname(owners[0])), file2) || path5.basename(file2);
     for (const o of owners)
       out.get(o).push({
         severity: d2.category === ts.DiagnosticCategory.Error ? "error" : "warning",
@@ -32189,16 +32358,16 @@ var init_typecheck = __esm({
 });
 
 // src/compile.ts
-import fs7 from "node:fs";
-import path5 from "node:path";
+import fs8 from "node:fs";
+import path6 from "node:path";
 import { pathToFileURL } from "node:url";
 function flowsDir(project2) {
-  return path5.join(project2, "flows");
+  return path6.join(project2, "flows");
 }
 function listFlowFiles(project2) {
   const dir = flowsDir(project2);
-  if (!fs7.existsSync(dir)) return [];
-  return fs7.readdirSync(dir).filter((f2) => /\.flow\.(ts|mts|js|mjs)$/.test(f2)).sort().map((f2) => path5.join(dir, f2));
+  if (!fs8.existsSync(dir)) return [];
+  return fs8.readdirSync(dir).filter((f2) => /\.flow\.(ts|mts|js|mjs)$/.test(f2)).sort().map((f2) => path6.join(dir, f2));
 }
 function isFlow(v2) {
   return v2 && typeof v2 === "object" && v2.kind === "declarative" && typeof v2.id === "string" && Array.isArray(v2.steps);
@@ -32210,15 +32379,15 @@ async function checkFile(file2, keyFor = (id) => id) {
   let mod;
   let stamp = 0;
   try {
-    stamp = fs7.statSync(file2).mtimeMs;
-    mod = await import(`${pathToFileURL(path5.resolve(file2)).href}?v=${stamp}`);
+    stamp = fs8.statSync(file2).mtimeMs;
+    mod = await import(`${pathToFileURL(path6.resolve(file2)).href}?v=${stamp}`);
   } catch (e) {
-    problems.push({ severity: "error", message: `cannot load ${path5.basename(file2)}: ${e?.message ?? e}` });
+    problems.push({ severity: "error", message: `cannot load ${path6.basename(file2)}: ${e?.message ?? e}` });
     return { file: file2, flows, problems };
   }
   const forms = mod.forms ?? {};
   const found2 = Object.values(mod).filter(isFlow);
-  if (!found2.length) problems.push({ severity: "error", message: `${path5.basename(file2)} exports no defineFlow(...) flow` });
+  if (!found2.length) problems.push({ severity: "error", message: `${path6.basename(file2)} exports no defineFlow(...) flow` });
   for (const authored of found2) {
     const flow = { ...authored, id: keyFor(authored.id) };
     let xml3;
@@ -32253,7 +32422,7 @@ async function checkFile(file2, keyFor = (id) => id) {
           message: `human("${h2.name}") uses form "${h2.form}" which is not in the exported forms \u2014 it will be asked as free text`
         });
     }
-    const projectDir = path5.dirname(path5.dirname(path5.resolve(file2)));
+    const projectDir = path6.dirname(path6.dirname(path6.resolve(file2)));
     for (const t of tasks) {
       const builtin = t.agent || t.jobType in BUILTIN_JOB_TYPES;
       if (!builtin && !(mod.workers && typeof mod.workers[t.jobType] === "function"))
@@ -32269,7 +32438,7 @@ async function checkFile(file2, keyFor = (id) => id) {
       const use = mod.agents?.[t.name]?.use ?? (t.agent ? mod.defaultAgent : void 0);
       if (use && !allProfiles(mod.agentProfiles).hasOwnProperty(use))
         problems.push({ severity: "warning", element: t.name, message: `the flow suggests agent profile "${use}", which isn't known here \u2014 the step will run on your assignment or default (nage agent show ${authored.id})` });
-      if (t.prompt && !fs7.existsSync(promptFile(projectDir, t.prompt.resourceId)))
+      if (t.prompt && !fs8.existsSync(promptFile(projectDir, t.prompt.resourceId)))
         problems.push({ severity: "error", element: t.name, message: `prompt file flows/prompts/${t.prompt.resourceId} not found` });
     }
     if (mod.workers) {
@@ -32295,7 +32464,7 @@ async function checkProject(project2, keyFor) {
 function addTypeProblems(results) {
   const types2 = typecheckFlows(results.map((r2) => r2.file));
   if (!types2) return false;
-  for (const r2 of results) r2.problems.push(...(types2.get(path5.resolve(r2.file)) ?? []).map(({ severity, message }) => ({ severity, message })));
+  for (const r2 of results) r2.problems.push(...(types2.get(path6.resolve(r2.file)) ?? []).map(({ severity, message }) => ({ severity, message })));
   return true;
 }
 function formatProblems(results) {
@@ -32303,7 +32472,7 @@ function formatProblems(results) {
   for (const r2 of results) {
     const ids = r2.flows.map((f2) => f2.id).join(", ");
     const errs = r2.problems.filter((p2) => p2.severity === "error").length;
-    lines.push(`${errs ? "\u2717" : "\u2713"} ${path5.basename(r2.file)}${ids ? ` (${ids})` : ""}`);
+    lines.push(`${errs ? "\u2717" : "\u2713"} ${path6.basename(r2.file)}${ids ? ` (${ids})` : ""}`);
     for (const p2 of r2.problems) lines.push(`  ${p2.severity}${p2.element ? ` [${p2.element}]` : ""}: ${p2.message}`);
   }
   return lines.join("\n");
@@ -32333,6 +32502,7 @@ var init_client = __esm({
   "src/client.ts"() {
     "use strict";
     init_paths();
+    init_version();
     EngineClient = class _EngineClient {
       project;
       info;
@@ -32349,6 +32519,10 @@ var init_client = __esm({
         const info = await findDaemon(project2);
         return info && new _EngineClient(project2, info);
       }
+      /** Set when the running engine is older than this client: what to do about it. */
+      get staleNote() {
+        return staleNote(this.info);
+      }
       get url() {
         return this.info.url.replace("//127.0.0.1:", "//localhost:");
       }
@@ -32357,8 +32531,8 @@ var init_client = __esm({
         return `${this.url}/?project=${encodeURIComponent(this.project)}${hash2 ? `#${hash2}` : ""}`;
       }
       /** Any engine route (the MCP App's ui_api proxy). */
-      call(path16, body2) {
-        return api(this.info, path16, body2);
+      call(path17, body2) {
+        return api(this.info, path17, body2);
       }
       /** Engine state: this project's flows and work (work elsewhere is marked); `all` for everything. */
       state(all = false) {
@@ -32419,10 +32593,10 @@ __export(summary_exports, {
   formatAgentPlan: () => formatAgentPlan,
   summarize: () => summarize
 });
-import path6 from "node:path";
+import path7 from "node:path";
 function summarize(state, project2) {
-  const here = project2 ? path6.resolve(project2) : state.project;
-  const where = (p2) => p2 && p2 !== here ? ` [${path6.basename(p2)}]` : "";
+  const here = project2 ? path7.resolve(project2) : state.project;
+  const where = (p2) => p2 && p2 !== here ? ` [${path7.basename(p2)}]` : "";
   const lines = [];
   lines.push(`project: ${here ?? "(all)"}`);
   const sig = (f2) => f2.input ? `${f2.id}(${f2.input.fields.map((x) => `${x.name}${x.optional ? "?" : ""}: ${x.type}${x.list ? "[]" : ""}`).join(", ")})` : f2.id;
@@ -33769,19 +33943,19 @@ var init_transcript = __esm({
 });
 
 // src/transcript.ts
-import fs8 from "node:fs";
-import path7 from "node:path";
+import fs9 from "node:fs";
+import path8 from "node:path";
 function transcriptDir() {
-  return path7.join(engineDir(), "transcripts");
+  return path8.join(engineDir(), "transcripts");
 }
 function fileOf(jobKey) {
   if (!/^[\w-]+$/.test(jobKey)) throw new Error(`bad job key ${jobKey}`);
-  return path7.join(transcriptDir(), `${jobKey}.jsonl`);
+  return path8.join(transcriptDir(), `${jobKey}.jsonl`);
 }
 function readTranscript(jobKey, from, open2) {
   let buf;
   try {
-    buf = fs8.readFileSync(fileOf(jobKey));
+    buf = fs9.readFileSync(fileOf(jobKey));
   } catch {
     return null;
   }
@@ -33798,14 +33972,14 @@ function readTranscript(jobKey, from, open2) {
 function pruneTranscripts(now = Date.now()) {
   let names = [];
   try {
-    names = fs8.readdirSync(transcriptDir());
+    names = fs9.readdirSync(transcriptDir());
   } catch {
     return;
   }
   for (const n of names) {
-    const f2 = path7.join(transcriptDir(), n);
+    const f2 = path8.join(transcriptDir(), n);
     try {
-      if (now - fs8.statSync(f2).mtimeMs > KEEP_MS) fs8.rmSync(f2, { force: true });
+      if (now - fs9.statSync(f2).mtimeMs > KEEP_MS) fs9.rmSync(f2, { force: true });
     } catch {
     }
   }
@@ -33829,8 +34003,8 @@ var init_transcript2 = __esm({
       constructor(jobKey) {
         this.jobKey = jobKey;
         try {
-          fs8.mkdirSync(transcriptDir(), { recursive: true });
-          this.fd = fs8.openSync(fileOf(jobKey), "a");
+          fs9.mkdirSync(transcriptDir(), { recursive: true });
+          this.fd = fs9.openSync(fileOf(jobKey), "a");
         } catch {
           this.fd = void 0;
         }
@@ -33838,13 +34012,13 @@ var init_transcript2 = __esm({
       write(e) {
         if (this.fd === void 0) return;
         try {
-          fs8.writeSync(this.fd, encodeTranscriptEvent({ ...e, offset: 0 }) + "\n");
+          fs9.writeSync(this.fd, encodeTranscriptEvent({ ...e, offset: 0 }) + "\n");
         } catch {
         }
       }
       close(phase) {
         this.write({ kind: "lifecycle", phase });
-        if (this.fd !== void 0) fs8.closeSync(this.fd);
+        if (this.fd !== void 0) fs9.closeSync(this.fd);
         this.fd = void 0;
       }
     };
@@ -33956,7 +34130,7 @@ var init_agent_record = __esm({
 });
 
 // src/notify.ts
-import path8 from "node:path";
+import path9 from "node:path";
 import { spawn as spawn4, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 function findTerminalNotifier() {
@@ -34041,7 +34215,7 @@ function notifyMode(env = process.env.AGE_NOTIFY) {
   return "all";
 }
 function revealPath(file2, platform = process.platform) {
-  const [cmd2, args] = platform === "darwin" ? ["open", ["-R", file2]] : platform === "win32" ? ["explorer", [`/select,${file2}`]] : ["xdg-open", [path8.dirname(file2)]];
+  const [cmd2, args] = platform === "darwin" ? ["open", ["-R", file2]] : platform === "win32" ? ["explorer", [`/select,${file2}`]] : ["xdg-open", [path9.dirname(file2)]];
   try {
     spawn4(cmd2, args, { stdio: "ignore", detached: true }).on("error", () => {
     }).unref();
@@ -34088,12 +34262,12 @@ var init_notify = __esm({
 });
 
 // src/explorer-html.ts
-import fs9 from "node:fs";
+import fs10 from "node:fs";
 function explorerHtml() {
   if (cached2) return cached2;
   for (const rel of ["./explorer.html", "../dist/explorer.html"]) {
     const u2 = new URL(rel, import.meta.url);
-    if (fs9.existsSync(u2)) return cached2 = fs9.readFileSync(u2, "utf8");
+    if (fs10.existsSync(u2)) return cached2 = fs10.readFileSync(u2, "utf8");
   }
   return "<!doctype html><title>Agent Graph Engine</title><p>Explorer not built \u2014 run <code>npm run build</code>. API: <a href=/api/state>/api/state</a>";
 }
@@ -34101,7 +34275,7 @@ function appHtml() {
   if (cachedApp) return cachedApp;
   for (const rel of ["./explorer-app.html", "../dist/explorer-app.html"]) {
     const u2 = new URL(rel, import.meta.url);
-    if (fs9.existsSync(u2)) return cachedApp = fs9.readFileSync(u2, "utf8");
+    if (fs10.existsSync(u2)) return cachedApp = fs10.readFileSync(u2, "utf8");
   }
   return "<!doctype html><p>Explorer not built \u2014 run <code>npm run build</code>.";
 }
@@ -34113,7 +34287,7 @@ var init_explorer_html = __esm({
 });
 
 // src/explorer-api.ts
-import path9 from "node:path";
+import path10 from "node:path";
 function closeTerminated(el, at) {
   if (!el || el.exitedAt != null) return;
   el.exitedAt = at;
@@ -34271,7 +34445,7 @@ function instanceView(host, f2, live, incidentOpen) {
     has_incident: incidentOpen,
     business_id: f2.businessId ?? meta3?.title ?? null,
     suspendedDate: null,
-    tags: [path9.basename(project2), ...meta3?.title ? [meta3.title] : []],
+    tags: [path10.basename(project2), ...meta3?.title ? [meta3.title] : []],
     parent_process_instance_key: f2.parentKey,
     parent_element_instance_key: f2.parentElementKey
   };
@@ -34288,7 +34462,7 @@ function listInstances(host, q) {
   const page = Math.max(0, Number(q.page ?? 0) || 0);
   const pageSize = Math.min(200, Math.max(1, Number(q.pageSize ?? 50)));
   const all = [...facts.values()].map((f2) => instanceView(host, f2, live.get(f2.key), openIncidents.has(f2.key))).filter(
-    (i) => (!q.state || i.state === q.state) && (q.hasIncident === void 0 || i.has_incident === q.hasIncident) && (!q.project || i.project === path9.resolve(q.project))
+    (i) => (!q.state || i.state === q.state) && (q.hasIncident === void 0 || i.has_incident === q.hasIncident) && (!q.project || i.project === path10.resolve(q.project))
   ).sort((a, b) => b.start_date_ms - a.start_date_ms || Number(b.key) - Number(a.key));
   return { items: all.slice(page * pageSize, (page + 1) * pageSize), total: all.length, page, pageSize };
 }
@@ -34370,11 +34544,11 @@ var init_explorer_api = __esm({
 });
 
 // src/step-pool.ts
-import fs10 from "node:fs";
+import fs11 from "node:fs";
 import { Worker as Thread } from "node:worker_threads";
 function threadUrl2() {
   const js = new URL("./step-thread.js", import.meta.url);
-  return fs10.existsSync(js) ? js : new URL("./step-thread.ts", import.meta.url);
+  return fs11.existsSync(js) ? js : new URL("./step-thread.ts", import.meta.url);
 }
 var GRACE_MS, StepPool;
 var init_step_pool = __esm({
@@ -34463,16 +34637,16 @@ var init_step_pool = __esm({
 });
 
 // src/form-images.ts
-import fs11 from "node:fs";
-import path10 from "node:path";
+import fs12 from "node:fs";
+import path11 from "node:path";
 function resolveFormImage(src, project2) {
   if (!src || isRemote(src)) return void 0;
-  const expanded = src.startsWith("~/") ? path10.join(process.env.HOME ?? "", src.slice(2)) : src;
-  const file2 = path10.resolve(project2, expanded);
-  const type = TYPES[path10.extname(file2).toLowerCase()];
+  const expanded = src.startsWith("~/") ? path11.join(process.env.HOME ?? "", src.slice(2)) : src;
+  const file2 = path11.resolve(project2, expanded);
+  const type = TYPES[path11.extname(file2).toLowerCase()];
   if (!type) return void 0;
   try {
-    if (!fs11.statSync(file2).isFile()) return void 0;
+    if (!fs12.statSync(file2).isFile()) return void 0;
   } catch {
     return void 0;
   }
@@ -34617,9 +34791,9 @@ __export(daemon_exports, {
   fillVars: () => fillVars,
   serve: () => serve
 });
-import fs12 from "node:fs";
+import fs13 from "node:fs";
 import http from "node:http";
-import path11 from "node:path";
+import path12 from "node:path";
 import os from "node:os";
 import crypto4 from "node:crypto";
 function agentMode() {
@@ -34668,11 +34842,11 @@ async function serve(port = Number(process.env.AGE_PORT ?? 0)) {
   const watch = () => {
     for (const root of [host.home, ...host.projects]) {
       const dir = flowsDir(root);
-      if (watched.has(dir) || !fs12.existsSync(dir)) continue;
+      if (watched.has(dir) || !fs13.existsSync(dir)) continue;
       try {
         watched.set(
           dir,
-          fs12.watch(dir, { recursive: true }, () => {
+          fs13.watch(dir, { recursive: true }, () => {
             clearTimeout(reloadTimer);
             reloadTimer = setTimeout(() => host.reload().catch(() => {
             }), 300);
@@ -34692,18 +34866,18 @@ async function serve(port = Number(process.env.AGE_PORT ?? 0)) {
     let mm;
     try {
       if (req.method === "GET" && (p2 === "/" || p2 === "/index.html")) return send(res, 200, explorerHtml(), "text/html; charset=utf-8");
-      if (req.method === "GET" && p2 === "/api/health") return send(res, 200, { ok: true, pid: process.pid });
+      if (req.method === "GET" && p2 === "/api/health") return send(res, 200, { ok: true, pid: process.pid, version: ENGINE_VERSION, entry: ENGINE_ENTRY });
       if (req.method === "GET" && p2 === "/api/task-image") {
         const img = host.taskImage(url2.searchParams.get("task") ?? "", Number(url2.searchParams.get("i")));
         if (!img) return send(res, 404, { error: "no such image" });
-        const bytes = fs12.readFileSync(img.file);
+        const bytes = fs13.readFileSync(img.file);
         res.writeHead(200, { "content-type": img.type, "cache-control": "no-store", "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'", "x-content-type-options": "nosniff" });
         return res.end(bytes);
       }
       if (req.method === "GET" && p2 === "/api/task-image-data") {
         const img = host.taskImage(url2.searchParams.get("task") ?? "", Number(url2.searchParams.get("i")));
         if (!img) return send(res, 404, { error: "no such image" });
-        return send(res, 200, { dataUrl: `data:${img.type};base64,${fs12.readFileSync(img.file).toString("base64")}` });
+        return send(res, 200, { dataUrl: `data:${img.type};base64,${fs13.readFileSync(img.file).toString("base64")}` });
       }
       if (req.method === "GET" && p2 === "/api/state") return send(res, 200, host.state(url2.searchParams.get("project") || void 0));
       if (req.method === "GET" && (mm = m2(/^\/api\/flows\/([^/]+)\/bpmn$/))) {
@@ -34758,7 +34932,7 @@ async function serve(port = Number(process.env.AGE_PORT ?? 0)) {
       const b = await body(req);
       if (p2 === "/api/reload") return send(res, 200, await host.reload());
       if (p2 === "/api/projects") {
-        if (typeof b.path !== "string" || !path11.isAbsolute(b.path)) return send(res, 400, { error: "path must be absolute" });
+        if (typeof b.path !== "string" || !path12.isAbsolute(b.path)) return send(res, 400, { error: "path must be absolute" });
         if (host.addProject(b.path)) {
           await host.reload();
           watch();
@@ -34783,6 +34957,7 @@ async function serve(port = Number(process.env.AGE_PORT ?? 0)) {
         return send(res, 200, (host.setVariables(b.scopeKey ?? mm[1], b.variables ?? {}, !!b.local), { ok: true }));
       if (p2 === "/api/messages") return send(res, 200, (host.correlate(b.name, b.correlationKey ?? "", b.variables ?? {}), { ok: true }));
       if (p2 === "/api/shutdown") {
+        if (!host.quiesce(b.ifIdle === true)) return send(res, 409, { error: busyMessage(host.running.size) });
         send(res, 200, { ok: true });
         setTimeout(() => shutdown(), 50);
         return;
@@ -34793,12 +34968,12 @@ async function serve(port = Number(process.env.AGE_PORT ?? 0)) {
       return send(res, 400, { error: String(e?.message ?? e) });
     }
   });
-  const infoFile = path11.join(host.dir, "daemon.json");
+  const infoFile = path12.join(host.dir, "daemon.json");
   function shutdown() {
     host.stop();
     try {
-      const cur = JSON.parse(fs12.readFileSync(infoFile, "utf8"));
-      if (cur.pid === process.pid) fs12.unlinkSync(infoFile);
+      const cur = JSON.parse(fs13.readFileSync(infoFile, "utf8"));
+      if (cur.pid === process.pid) fs13.unlinkSync(infoFile);
     } catch {
     }
     server.close();
@@ -34817,10 +34992,10 @@ async function serve(port = Number(process.env.AGE_PORT ?? 0)) {
   });
   v6.listen(addr.port, "::1");
   server.on("close", () => v6.close());
-  const info = { pid: process.pid, port: addr.port, url: `http://localhost:${addr.port}`, project: host.home, startedAt: (/* @__PURE__ */ new Date()).toISOString() };
+  const info = { pid: process.pid, port: addr.port, url: `http://localhost:${addr.port}`, project: host.home, startedAt: (/* @__PURE__ */ new Date()).toISOString(), version: ENGINE_VERSION, entry: ENGINE_ENTRY };
   host.url = info.url;
   host.baseUrl = info.url;
-  fs12.writeFileSync(infoFile, JSON.stringify(info, null, 2));
+  fs13.writeFileSync(infoFile, JSON.stringify(info, null, 2));
   return { host, server, info };
 }
 function fillVars(text2, vars) {
@@ -34868,6 +35043,7 @@ var init_daemon = __esm({
     init_explorer_api();
     init_step_pool();
     init_form_images();
+    init_version();
     init_worker();
     init_input();
     InputError = class extends Error {
@@ -34886,7 +35062,7 @@ var init_daemon = __esm({
     Host = class {
       /** The global flow library (~/AgentGraph): its flows are offered in every project.
        *  Claude Desktop, which has no project, works there. */
-      home = path11.resolve(defaultHome());
+      home = path12.resolve(defaultHome());
       dir;
       /** Projects whose flows/ this engine loads (registered by clients as they connect). */
       projects = [];
@@ -34923,7 +35099,7 @@ var init_daemon = __esm({
       });
       constructor(dir = engineDir()) {
         this.dir = dir;
-        fs12.mkdirSync(path11.join(this.dir, "compiled"), { recursive: true });
+        fs13.mkdirSync(path12.join(this.dir, "compiled"), { recursive: true });
         this.engine = newEngine();
         this.worker = new Worker2(
           {
@@ -34947,13 +35123,13 @@ var init_daemon = __esm({
             onError: (job, err) => this.agentUnavailable(job, err)
           }
         );
-        const journal = path11.join(this.dir, "journal.json");
-        if (fs12.existsSync(journal)) {
-          this.engine.replayEvents(fs12.readFileSync(journal, "utf8"));
+        const journal = path12.join(this.dir, "journal.json");
+        if (fs13.existsSync(journal)) {
+          this.engine.replayEvents(fs13.readFileSync(journal, "utf8"));
           this.log({ kind: "daemon", message: `replayed event log (${this.snapshot().eventCount} events)` });
         }
         this.deployed = this.readJson("deployed.json", {});
-        this.projects = this.readJson("projects.json", []).filter((p2) => fs12.existsSync(p2));
+        this.projects = this.readJson("projects.json", []).filter((p2) => fs13.existsSync(p2));
         this.instanceMeta = this.readJson("instances.json", {});
         this.announce();
         this.activity = this.readJson("activity.json", []);
@@ -34963,22 +35139,22 @@ var init_daemon = __esm({
       }
       readJson(name2, dflt) {
         try {
-          return JSON.parse(fs12.readFileSync(path11.join(this.dir, name2), "utf8"));
+          return JSON.parse(fs13.readFileSync(path12.join(this.dir, name2), "utf8"));
         } catch {
           return dflt;
         }
       }
       writeAtomic(name2, data) {
-        const p2 = path11.join(this.dir, name2);
-        fs12.writeFileSync(`${p2}.tmp`, data);
-        fs12.renameSync(`${p2}.tmp`, p2);
+        const p2 = path12.join(this.dir, name2);
+        fs13.writeFileSync(`${p2}.tmp`, data);
+        fs13.renameSync(`${p2}.tmp`, p2);
       }
       /** Desktop notification for each new incident or waiting user task. */
       announce() {
         try {
           const snap = this.snapshot();
           const link = (instanceKey, hash2) => this.baseUrl ? `${this.baseUrl}/?project=${encodeURIComponent(this.projectOf(instanceKey))}#${hash2}` : void 0;
-          const where = (instanceKey) => path11.basename(this.projectOf(instanceKey));
+          const where = (instanceKey) => path12.basename(this.projectOf(instanceKey));
           const notices = [
             ...(snap.incidents ?? []).map((i) => ({
               key: `incident:${i.key}`,
@@ -35041,7 +35217,7 @@ var init_daemon = __esm({
       /** Add a project (its flows/ are loaded and watched). Idempotent. The library itself
        *  is not a project: its flows are global. Returns whether it was new. */
       addProject(dir) {
-        const p2 = path11.resolve(dir);
+        const p2 = path12.resolve(dir);
         if (p2 === this.home || this.projects.includes(p2)) return false;
         this.projects.push(p2);
         this.touch();
@@ -35051,7 +35227,7 @@ var init_daemon = __esm({
       /** "~/…" for paths under the home dir, for display. */
       tilde(p2) {
         const h2 = process.env.HOME;
-        return h2 && (p2 === h2 || p2.startsWith(h2 + path11.sep)) ? `~${p2.slice(h2.length)}` : p2;
+        return h2 && (p2 === h2 || p2.startsWith(h2 + path12.sep)) ? `~${p2.slice(h2.length)}` : p2;
       }
       /** Compile every project's flows/ and the library's, and deploy every flow whose BPMN
        *  changed. Project flows deploy as "<projectSlug>.<id>", global ones as "<id>". */
@@ -35071,7 +35247,7 @@ var init_daemon = __esm({
           for (const f2 of r2.flows) {
             if (flows.has(f2.key)) continue;
             flows.set(f2.key, f2);
-            fs12.writeFileSync(path11.join(this.dir, "compiled", `${f2.key}.bpmn`), f2.xml);
+            fs13.writeFileSync(path12.join(this.dir, "compiled", `${f2.key}.bpmn`), f2.xml);
             const hash2 = crypto4.createHash("sha256").update(f2.xml).digest("hex");
             if (this.deployed[f2.key] !== hash2) {
               this.engine.deploy(f2.xml);
@@ -35081,7 +35257,7 @@ var init_daemon = __esm({
             }
           }
         }
-        for (const [key, f2] of this.flows) if (!flows.has(key) && this.deployed[key]) flows.set(key, fs12.existsSync(f2.file) ? f2 : { ...f2, retired: true });
+        for (const [key, f2] of this.flows) if (!flows.has(key) && this.deployed[key]) flows.set(key, fs13.existsSync(f2.file) ? f2 : { ...f2, retired: true });
         this.flows = flows;
         this.steps?.recycle();
         this.touch();
@@ -35091,20 +35267,20 @@ var init_daemon = __esm({
       /** The flow a name means in a project: the project's own, else the global one with
        *  that id. An exact key (e.g. "nanobpmn-1a2b.release") also works. */
       resolveFlow(ref, project2) {
-        if (project2 && path11.resolve(project2) !== this.home) {
+        if (project2 && path12.resolve(project2) !== this.home) {
           const own2 = this.flows.get(`${projectSlug(project2)}.${ref}`);
           if (own2 && !own2.retired) return own2;
         }
         const g = this.flows.get(ref);
         if (g?.retired) return void 0;
-        return g && (g.scope === "global" || !project2 || path11.resolve(g.projectDir) === path11.resolve(project2)) ? g : void 0;
+        return g && (g.scope === "global" || !project2 || path12.resolve(g.projectDir) === path12.resolve(project2)) ? g : void 0;
       }
       /** The flows a project can start: its own, plus the global ones it doesn't shadow. */
       flowsFor(project2) {
         const all = [...this.flows.values()].filter((f2) => !f2.retired);
         if (!project2) return all;
-        const p2 = path11.resolve(project2);
-        const own2 = p2 === this.home ? [] : all.filter((f2) => f2.scope === "project" && path11.resolve(f2.projectDir) === p2);
+        const p2 = path12.resolve(project2);
+        const own2 = p2 === this.home ? [] : all.filter((f2) => f2.scope === "project" && path12.resolve(f2.projectDir) === p2);
         const ids = new Set(own2.map((f2) => f2.id));
         return [...own2, ...all.filter((f2) => f2.scope === "global" && !ids.has(f2.id))];
       }
@@ -35118,7 +35294,7 @@ var init_daemon = __esm({
       /** Start a flow in a project (default: the library home). Global flows run in the
        *  project they were started from. */
       start(flowRef, variables = {}, title, project2, host, agents) {
-        const where = path11.resolve(project2 ?? this.home);
+        const where = path12.resolve(project2 ?? this.home);
         if (where !== this.home) this.addProject(where);
         const flow = this.resolveFlow(flowRef, where);
         if (!flow) throw new Error(`unknown flow "${flowRef}" in ${this.tilde(where)}`);
@@ -35131,7 +35307,7 @@ var init_daemon = __esm({
         const s = JSON.parse(this.engine.createInstance(flow.key, JSON.stringify(variables)));
         const key = String(s.created);
         this.instanceMeta[key] = { flowId: flow.id, flowKey: flow.key, project: where, startedAt: (/* @__PURE__ */ new Date()).toISOString(), title, host, ...agents && Object.keys(agents).length ? { agents } : {} };
-        this.log({ kind: "start", instanceKey: key, message: `started ${flow.id} in ${path11.basename(where)}${title ? ` \u2014 ${title}` : ""}` });
+        this.log({ kind: "start", instanceKey: key, message: `started ${flow.id} in ${path12.basename(where)}${title ? ` \u2014 ${title}` : ""}` });
         this.persist();
         return key;
       }
@@ -35168,7 +35344,7 @@ var init_daemon = __esm({
       /** Each agent step of a flow, what the author suggested, what you assigned, and what
        *  would run it now (for a run started from `host`, with `run` overrides). */
       agentPlan(flowRef, project2, host, run) {
-        const flow = this.resolveFlow(flowRef, path11.resolve(project2 ?? this.home));
+        const flow = this.resolveFlow(flowRef, path12.resolve(project2 ?? this.home));
         if (!flow) throw new Error(`unknown flow "${flowRef}"`);
         const file2 = readAgentsFile();
         const profiles = allProfiles(flow.agentProfiles, file2);
@@ -35279,12 +35455,12 @@ var init_daemon = __esm({
         const opts = flow.agents[task.name] ?? {};
         const instanceKey = String(job.instanceKey);
         const meta3 = this.instanceMeta[instanceKey];
-        const cwd = opts.cwd ? path11.resolve(this.projectOf(instanceKey), fillVars(opts.cwd, job.variables ?? {})) : this.projectOf(instanceKey);
+        const cwd = opts.cwd ? path12.resolve(this.projectOf(instanceKey), fillVars(opts.cwd, job.variables ?? {})) : this.projectOf(instanceKey);
         const agent = resolveAgent({ flowId: flow.id, step: task.name, jobType: task.jobType, use: opts.use, model: opts.model, flowDefault: flow.defaultAgent, flowProfiles: flow.agentProfiles, run: meta3?.agents, host: meta3?.host, cwd });
         if (!agent) throw new Error(`ENOENT: no agent CLI installed (${AUTO_ORDER.join(", ")}) and no default in ~/.agent-graph/agents.json`);
         const vars = job.variables ?? {};
         const ctx = opts.context ? Object.fromEntries(opts.context.map((k2) => [k2, vars[k2]])) : vars;
-        const instructions = fillVars(fs12.readFileSync(promptPath, "utf8").trim(), vars);
+        const instructions = fillVars(fs13.readFileSync(promptPath, "utf8").trim(), vars);
         const prompt = instructions + // `context: []`: the prompt carries everything it needs; no variables appended.
         (Object.keys(ctx).length || !opts.context ? `
 
@@ -35299,14 +35475,14 @@ ${vars.appendPrompt}
         const jobKey = String(job.key);
         const statusUrl = this.url ? `${this.url}/api/jobs/${jobKey}/alive` : void 0;
         const fullPrompt = opts.abortCheck && statusUrl ? prompt + abortBrief(statusUrl) : prompt;
-        const resultFile = path11.join(os.tmpdir(), `age-result-${jobKey}-${process.pid}.json`);
-        fs12.rmSync(resultFile, { force: true });
+        const resultFile = path12.join(os.tmpdir(), `age-result-${jobKey}-${process.pid}.json`);
+        fs13.rmSync(resultFile, { force: true });
         const model = agent.model;
         const lease = this.leases[String(job.key)];
         const rec = lease ? new AgentRecorder(
           this.engine,
           { key: String(job.key), elementInstanceKey: String(job.elementInstanceKey), jobLeaseToken: lease },
-          { model: model ?? "default", provider: agent.name, systemPrompt: [opts.system, `${path11.relative(flow.projectDir, promptPath)}:
+          { model: model ?? "default", provider: agent.name, systemPrompt: [opts.system, `${path12.relative(flow.projectDir, promptPath)}:
 ${instructions}`].filter(Boolean).join("\n\n") },
           (message) => this.log({ kind: "error", instanceKey, elementId: job.elementId, message }),
           () => this.touch()
@@ -35345,9 +35521,9 @@ ${instructions}`].filter(Boolean).join("\n\n") },
         rec?.done();
         let out = r2.result;
         if (typeof out === "string") out = parseJson(out) ?? out;
-        if (fs12.existsSync(resultFile)) {
-          const fromFile = parseJson(fs12.readFileSync(resultFile, "utf8"));
-          fs12.rmSync(resultFile, { force: true });
+        if (fs13.existsSync(resultFile)) {
+          const fromFile = parseJson(fs13.readFileSync(resultFile, "utf8"));
+          fs13.rmSync(resultFile, { force: true });
           if (fromFile) out = fromFile;
           else this.log({ kind: "error", instanceKey, elementId: job.elementId, message: "AGENT_RESULT_FILE was not a JSON object; using the agent's final message" });
         }
@@ -35411,10 +35587,10 @@ ${instructions}`].filter(Boolean).join("\n\n") },
           activeElements: (i.activeElements ?? []).map((a) => a.elementId)
         }));
         return {
-          project: project2 ? path11.resolve(project2) : void 0,
+          project: project2 ? path12.resolve(project2) : void 0,
           home: this.home,
           globalDir: this.home,
-          projects: this.projects.map((p2) => ({ path: p2, name: path11.basename(p2), slug: projectSlug(p2) })),
+          projects: this.projects.map((p2) => ({ path: p2, name: path12.basename(p2), slug: projectSlug(p2) })),
           now: snap.now,
           eventCount: snap.eventCount,
           flows: this.flowsFor(project2).map((f2) => ({
@@ -35422,14 +35598,14 @@ ${instructions}`].filter(Boolean).join("\n\n") },
             key: f2.key,
             scope: f2.scope,
             project: f2.scope === "project" ? f2.projectDir : void 0,
-            file: f2.scope === "project" ? path11.relative(f2.projectDir, f2.file) : this.tilde(f2.file),
+            file: f2.scope === "project" ? path12.relative(f2.projectDir, f2.file) : this.tilde(f2.file),
             description: f2.description,
             humans: f2.humans,
             tasks: f2.tasks.map((t) => ({ name: t.name, jobType: t.jobType, agent: t.agent })),
             input: f2.input,
             startForm: f2.startForm
           })),
-          problems: project2 ? this.problems.filter((p2) => !p2.project || p2.project === path11.resolve(project2)) : this.problems,
+          problems: project2 ? this.problems.filter((p2) => !p2.project || p2.project === path12.resolve(project2)) : this.problems,
           instances,
           userTasks: (snap.userTasks ?? []).filter((t) => t.state === "Created").map((t) => this.userTaskView(t, snap)),
           agentMode: this.agentMode,
@@ -35489,7 +35665,7 @@ ${instructions}`].filter(Boolean).join("\n\n") },
        *  names). With `project`, only jobs of runs in that project: a session works on its repo. */
       claimJobs(type, max = 1, project2) {
         const types2 = type ? [type] : this.agentMode === "session" ? ["session", ...this.agentTypeSet()] : ["session"];
-        const where = project2 ? path11.resolve(project2) : void 0;
+        const where = project2 ? path12.resolve(project2) : void 0;
         const open2 = (this.snapshot().jobs ?? []).filter((j2) => j2.state === "Created");
         const jobs = [];
         for (const t of types2) {
@@ -35514,8 +35690,8 @@ ${instructions}`].filter(Boolean).join("\n\n") },
             elementId: j2.elementId,
             instanceKey: j2.instanceKey,
             variables: j2.variables,
-            prompt: promptPath && fs12.existsSync(promptPath) ? fillVars(fs12.readFileSync(promptPath, "utf8"), j2.variables ?? {}) : void 0,
-            cwd: flow?.agents[j2.elementId]?.cwd ? path11.resolve(this.projectOf(String(j2.instanceKey)), fillVars(flow.agents[j2.elementId].cwd, j2.variables ?? {})) : void 0,
+            prompt: promptPath && fs13.existsSync(promptPath) ? fillVars(fs13.readFileSync(promptPath, "utf8"), j2.variables ?? {}) : void 0,
+            cwd: flow?.agents[j2.elementId]?.cwd ? path12.resolve(this.projectOf(String(j2.instanceKey)), fillVars(flow.agents[j2.elementId].cwd, j2.variables ?? {})) : void 0,
             outputSchema: flow?.agents[j2.elementId]?.schema
           };
         });
@@ -35562,6 +35738,13 @@ ${instructions}`].filter(Boolean).join("\n\n") },
       }
       run() {
         this.timer = setInterval(() => this.tick(), TICK_MS);
+      }
+      /** Stop handing out jobs, ahead of a shutdown. With `ifIdle`, only when no step runs. The
+       *  check and the stop are one synchronous step, so no job can start in between. */
+      quiesce(ifIdle = false) {
+        if (ifIdle && this.running.size) return false;
+        clearInterval(this.timer);
+        return true;
       }
       stop() {
         if (this.timer) clearInterval(this.timer);
@@ -35994,8 +36177,8 @@ var init_parseUtil = __esm({
     init_errors3();
     init_en2();
     makeIssue = (params) => {
-      const { data, path: path16, errorMaps, issueData } = params;
-      const fullPath = [...path16, ...issueData.path || []];
+      const { data, path: path17, errorMaps, issueData } = params;
+      const fullPath = [...path17, ...issueData.path || []];
       const fullIssue = {
         ...issueData,
         path: fullPath
@@ -36279,11 +36462,11 @@ var init_types = __esm({
     init_parseUtil();
     init_util2();
     ParseInputLazyPath = class {
-      constructor(parent, value, path16, key) {
+      constructor(parent, value, path17, key) {
         this._cachedPath = [];
         this.parent = parent;
         this.data = value;
-        this._path = path16;
+        this._path = path17;
         this._key = key;
       }
       get path() {
@@ -39739,11 +39922,11 @@ function normalizeObjectSchema(schema) {
   }
   return void 0;
 }
-function getDotPath(path16) {
-  if (path16.length === 0) {
+function getDotPath(path17) {
+  if (path17.length === 0) {
     return "object root";
   }
-  return path16.reduce((acc, seg, index) => {
+  return path17.reduce((acc, seg, index) => {
     if (index === 0) {
       return String(seg);
     }
@@ -47220,8 +47403,8 @@ var require_utils = __commonJS({
       }
       return ind;
     }
-    function removeDotSegments(path16) {
-      let input2 = path16;
+    function removeDotSegments(path17) {
+      let input2 = path17;
       const output2 = [];
       let nextSlash = -1;
       let len = 0;
@@ -47295,11 +47478,11 @@ var require_utils = __commonJS({
       }
       return output2.join("");
     }
-    function removeDotSegmentsRelative(path16) {
-      if (path16 === "" || path16[0] === "/") {
-        return removeDotSegments(path16);
+    function removeDotSegmentsRelative(path17) {
+      if (path17 === "" || path17[0] === "/") {
+        return removeDotSegments(path17);
       }
-      const segments = path16.split("/");
+      const segments = path17.split("/");
       const last = segments.length - 1;
       const output2 = [];
       let trailingDirectory = false;
@@ -47662,8 +47845,8 @@ var require_schemes = __commonJS({
       }
       if (wsComponent.resourceName) {
         const queryIndex = wsComponent.resourceName.indexOf("?");
-        const path16 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
-        wsComponent.path = path16 && path16 !== "/" ? path16 : void 0;
+        const path17 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
+        wsComponent.path = path17 && path17 !== "/" ? path17 : void 0;
         wsComponent.query = queryIndex === -1 ? void 0 : wsComponent.resourceName.slice(queryIndex + 1);
         wsComponent.resourceName = void 0;
       }
@@ -51200,12 +51383,12 @@ var require_dist = __commonJS({
         throw new Error(`Unknown format "${name2}"`);
       return f2;
     };
-    function addFormats(ajv, list, fs16, exportName) {
+    function addFormats(ajv, list, fs17, exportName) {
       var _a3;
       var _b;
       (_a3 = (_b = ajv.opts.code).formats) !== null && _a3 !== void 0 ? _a3 : _b.formats = (0, codegen_1._)`require("ajv-formats/dist/formats").${exportName}`;
       for (const f2 of list)
-        ajv.addFormat(f2, fs16[f2]);
+        ajv.addFormat(f2, fs17[f2]);
     }
     module2.exports = exports = formatsPlugin;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -55400,36 +55583,59 @@ var init_streamableHttp = __esm({
 var mcp_exports = {};
 __export(mcp_exports, {
   createServer: () => createServer2,
+  httpNotices: () => httpNotices,
   runMcp: () => runMcp,
   runMcpHttp: () => runMcpHttp
 });
-import fs13 from "node:fs";
-import path12 from "node:path";
+import fs14 from "node:fs";
+import path13 from "node:path";
 function ensureModuleType(dir) {
-  const f2 = path12.join(dir, "package.json");
-  if (!fs13.existsSync(f2)) fs13.writeFileSync(f2, '{ "type": "module" }\n');
+  const f2 = path13.join(dir, "package.json");
+  if (!fs14.existsSync(f2)) fs14.writeFileSync(f2, '{ "type": "module" }\n');
 }
 function guideText() {
   for (const rel of ["./guide.md", "../skills/agent-graph-authoring/SKILL.md"]) {
     const u2 = new URL(rel, import.meta.url);
-    if (fs13.existsSync(u2)) return fs13.readFileSync(u2, "utf8").replace(/^---[\s\S]*?---\n/, "");
+    if (fs14.existsSync(u2)) return fs14.readFileSync(u2, "utf8").replace(/^---[\s\S]*?---\n/, "");
   }
   return "guide not found";
 }
-function createServer2(project2) {
+function httpNotices() {
+  const notices = /* @__PURE__ */ new Map();
+  return (userAgent = "", body2) => {
+    const initializes = [body2].flat().some((m2) => m2?.method === "initialize");
+    let notice = notices.get(userAgent);
+    if (!notice || initializes) notices.set(userAgent, notice = {});
+    return notice;
+  };
+}
+function createServer2(project2, notice = {}) {
   const server = new McpServer({ name: "nano-agent-graph-engine", version: "0.1.0" }, { instructions: INSTRUCTIONS });
-  const engine = () => EngineClient.connect(project2);
+  const engine = async () => {
+    const c = await EngineClient.connect(project2);
+    if (c.staleNote && c.staleNote !== notice.shown) notice.pending = notice.shown = c.staleNote;
+    return c;
+  };
   const canElicit = () => {
     if (process.env.AGE_ELICIT === "off") return false;
     if (!server.server.getClientCapabilities()?.elicitation) return false;
     return process.env.AGE_ELICIT === "on" || !ELICIT_BROKEN.has(server.server.getClientVersion()?.name ?? "");
   };
   const guard = (fn) => async (a) => {
+    let r2;
     try {
-      return await fn(a);
+      r2 = await fn(a);
     } catch (e) {
-      return text(String(e?.message ?? e), true);
+      r2 = text(String(e?.message ?? e), true);
     }
+    if (notice.pending) {
+      const note = `
+
+\u26A0 ${notice.pending}`;
+      notice.pending = void 0;
+      r2 = { ...r2, content: [...r2.content, { type: "text", text: note }] };
+    }
+    return r2;
   };
   server.registerTool(
     "flow_check",
@@ -55441,7 +55647,7 @@ function createServer2(project2) {
     guard(async () => {
       const r2 = await checkProject(project2);
       addTypeProblems(r2);
-      if (!r2.length) return text(`No flows yet. Create ${path12.join(project2, "flows")}/<name>.flow.ts (see the agent-graph-authoring skill or flow_guide).`);
+      if (!r2.length) return text(`No flows yet. Create ${path13.join(project2, "flows")}/<name>.flow.ts (see the agent-graph-authoring skill or flow_guide).`);
       const bad = r2.some((x) => x.problems.some((p2) => p2.severity === "error"));
       let reload = "";
       if (!bad) {
@@ -55480,11 +55686,11 @@ ${guideText()}`))
     },
     guard(async ({ name: name2, source, prompts }) => {
       const dir = flowsDir(project2);
-      fs13.mkdirSync(path12.join(dir, "prompts"), { recursive: true });
+      fs14.mkdirSync(path13.join(dir, "prompts"), { recursive: true });
       ensureModuleType(dir);
-      for (const [f2, body2] of Object.entries(prompts ?? {})) fs13.writeFileSync(path12.join(dir, "prompts", f2), body2);
-      const file2 = path12.join(dir, `${name2}.flow.ts`);
-      fs13.writeFileSync(file2, source);
+      for (const [f2, body2] of Object.entries(prompts ?? {})) fs14.writeFileSync(path13.join(dir, "prompts", f2), body2);
+      const file2 = path13.join(dir, `${name2}.flow.ts`);
+      fs14.writeFileSync(file2, source);
       const r2 = await checkFile(file2);
       addTypeProblems([r2]);
       const bad = r2.problems.some((p2) => p2.severity === "error");
@@ -55496,7 +55702,7 @@ ${guideText()}`))
 Deployed: ${r2.flows.map((f2) => f2.id).join(", ")}. Start it with flow_start; show it with show_explorer.`;
       }
       return text(`${formatProblems([r2])}
-written ${path12.relative(project2, file2)}${tail}`, bad);
+written ${path13.relative(project2, file2)}${tail}`, bad);
     })
   );
   server.registerTool(
@@ -55508,7 +55714,7 @@ written ${path12.relative(project2, file2)}${tail}`, bad);
     },
     guard(async () => {
       const home = defaultHome();
-      const places = [[project2, "this project"], ...path12.resolve(home) !== path12.resolve(project2) ? [[home, "global (library)"]] : []];
+      const places = [[project2, "this project"], ...path13.resolve(home) !== path13.resolve(project2) ? [[home, "global (library)"]] : []];
       const out = [];
       for (const [dir, label] of places) {
         out.push(`## ${label} (${flowsDir(dir)})`);
@@ -55516,7 +55722,7 @@ written ${path12.relative(project2, file2)}${tail}`, bad);
         if (!files.length) out.push("(none)");
         for (const f2 of files) {
           const r2 = await checkFile(f2);
-          const name2 = path12.basename(f2).replace(/\.flow\.\w+$/, "");
+          const name2 = path13.basename(f2).replace(/\.flow\.\w+$/, "");
           const errs = r2.problems.filter((p2) => p2.severity === "error").length;
           for (const fl of r2.flows) {
             const steps = [...fl.tasks.map((t) => `${t.name}(${t.jobType})`), ...fl.humans.map((h2) => `${h2.name}(human)`), ...Object.keys(fl.handlers).map((h2) => h2.split(":").pop())];
@@ -55538,24 +55744,24 @@ written ${path12.relative(project2, file2)}${tail}`, bad);
     },
     guard(async ({ name: name2, overwrite }) => {
       const home = defaultHome();
-      if (path12.resolve(home) === path12.resolve(project2)) return text("This project is the library already.", true);
-      const src = listFlowFiles(home).find((f2) => path12.basename(f2).replace(/\.flow\.\w+$/, "") === name2);
+      if (path13.resolve(home) === path13.resolve(project2)) return text("This project is the library already.", true);
+      const src = listFlowFiles(home).find((f2) => path13.basename(f2).replace(/\.flow\.\w+$/, "") === name2);
       if (!src) return text(`No library flow ${name2} in ${flowsDir(home)}`, true);
-      const dst = path12.join(flowsDir(project2), path12.basename(src));
-      if (fs13.existsSync(dst) && !overwrite) return text(`${path12.relative(project2, dst)} exists; pass overwrite=true to replace it.`, true);
-      fs13.mkdirSync(path12.join(flowsDir(project2), "prompts"), { recursive: true });
+      const dst = path13.join(flowsDir(project2), path13.basename(src));
+      if (fs14.existsSync(dst) && !overwrite) return text(`${path13.relative(project2, dst)} exists; pass overwrite=true to replace it.`, true);
+      fs14.mkdirSync(path13.join(flowsDir(project2), "prompts"), { recursive: true });
       ensureModuleType(flowsDir(project2));
-      fs13.copyFileSync(src, dst);
-      const copied = [path12.relative(project2, dst)];
+      fs14.copyFileSync(src, dst);
+      const copied = [path13.relative(project2, dst)];
       const r0 = await checkFile(src);
       for (const fl of r0.flows)
         for (const t of fl.tasks)
           if (t.prompt) {
-            const p2 = path12.join(flowsDir(home), "prompts", t.prompt.resourceId);
-            const q = path12.join(flowsDir(project2), "prompts", t.prompt.resourceId);
-            if (fs13.existsSync(p2) && (overwrite || !fs13.existsSync(q))) {
-              fs13.copyFileSync(p2, q);
-              copied.push(path12.relative(project2, q));
+            const p2 = path13.join(flowsDir(home), "prompts", t.prompt.resourceId);
+            const q = path13.join(flowsDir(project2), "prompts", t.prompt.resourceId);
+            if (fs14.existsSync(p2) && (overwrite || !fs14.existsSync(q))) {
+              fs14.copyFileSync(p2, q);
+              copied.push(path13.relative(project2, q));
             }
           }
       const r2 = await checkFile(dst);
@@ -55575,13 +55781,13 @@ Deployed here: ${r2.flows.map((f2) => f2.id).join(", ")}`}`, bad);
     },
     guard(async ({ name: name2 }) => {
       const files = listFlowFiles(project2);
-      if (!name2) return text(files.length ? files.map((f3) => path12.basename(f3)).join("\n") : `No flows yet in ${flowsDir(project2)}.`);
-      const f2 = files.find((x) => path12.basename(x).replace(/\.flow\.\w+$/, "") === name2);
+      if (!name2) return text(files.length ? files.map((f3) => path13.basename(f3)).join("\n") : `No flows yet in ${flowsDir(project2)}.`);
+      const f2 = files.find((x) => path13.basename(x).replace(/\.flow\.\w+$/, "") === name2);
       if (!f2) return text(`No flow file ${name2}.flow.ts`, true);
-      const pdir = path12.join(flowsDir(project2), "prompts");
-      const prompts = fs13.existsSync(pdir) ? fs13.readdirSync(pdir).map((p2) => `--- prompts/${p2}
-${fs13.readFileSync(path12.join(pdir, p2), "utf8")}`) : [];
-      return text([`--- ${path12.basename(f2)}`, fs13.readFileSync(f2, "utf8"), ...prompts].join("\n"));
+      const pdir = path13.join(flowsDir(project2), "prompts");
+      const prompts = fs14.existsSync(pdir) ? fs14.readdirSync(pdir).map((p2) => `--- prompts/${p2}
+${fs14.readFileSync(path13.join(pdir, p2), "utf8")}`) : [];
+      return text([`--- ${path13.basename(f2)}`, fs14.readFileSync(f2, "utf8"), ...prompts].join("\n"));
     })
   );
   K3(
@@ -55910,8 +56116,8 @@ function watchFlowPrompts(server, project2) {
   });
   let t;
   try {
-    fs13.mkdirSync(flowsDir(project2), { recursive: true });
-    fs13.watch(flowsDir(project2), () => {
+    fs14.mkdirSync(flowsDir(project2), { recursive: true });
+    fs14.watch(flowsDir(project2), () => {
       clearTimeout(t);
       t = setTimeout(sync, 300);
     }).unref();
@@ -55928,6 +56134,7 @@ async function runMcp(project2) {
 async function runMcpHttp(project2, port) {
   const http2 = await import("node:http");
   const { StreamableHTTPServerTransport: StreamableHTTPServerTransport2 } = await Promise.resolve().then(() => (init_streamableHttp(), streamableHttp_exports));
+  const noticeFor = httpNotices();
   http2.createServer(async (req, res) => {
     res.setHeader("access-control-allow-origin", "*");
     res.setHeader("access-control-allow-headers", "*");
@@ -55938,7 +56145,7 @@ async function runMcpHttp(project2, port) {
     const chunks = [];
     for await (const c of req) chunks.push(c);
     const body2 = chunks.length ? JSON.parse(Buffer.concat(chunks).toString()) : void 0;
-    const server = createServer2(project2);
+    const server = createServer2(project2, noticeFor(req.headers["user-agent"], body2));
     if (String(body2?.method ?? "").startsWith("prompts/")) await server.syncFlowPrompts().catch(() => {
     });
     const transport = new StreamableHTTPServerTransport2({ sessionIdGenerator: void 0, enableJsonResponse: true });
@@ -55986,29 +56193,29 @@ __export(install_exports, {
   serverCommand: () => serverCommand
 });
 import { execFileSync } from "node:child_process";
-import fs14 from "node:fs";
+import fs15 from "node:fs";
 import os2 from "node:os";
-import path13 from "node:path";
+import path14 from "node:path";
 function serverCommand() {
-  const cli = fs14.realpathSync(process.argv[1]);
+  const cli = fs15.realpathSync(process.argv[1]);
   if (/[\\/]_npx[\\/]/.test(cli)) {
     const sep = process.platform === "win32" ? ";" : ":";
-    const system = process.platform === "win32" ? [path13.join(process.env.SystemRoot ?? "C:\\Windows", "System32")] : ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin", "/usr/sbin", "/sbin"];
-    const env = { PATH: [path13.dirname(process.execPath), ...system].join(sep) };
-    const npxCli = path13.join(path13.dirname(process.execPath), process.platform === "win32" ? "node_modules/npm/bin/npx-cli.js" : "../lib/node_modules/npm/bin/npx-cli.js");
-    if (fs14.existsSync(npxCli)) return { command: process.execPath, args: [fs14.realpathSync(npxCli), "-y", PACKAGE, "mcp"], env };
+    const system = process.platform === "win32" ? [path14.join(process.env.SystemRoot ?? "C:\\Windows", "System32")] : ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin", "/usr/sbin", "/sbin"];
+    const env = { PATH: [path14.dirname(process.execPath), ...system].join(sep) };
+    const npxCli = path14.join(path14.dirname(process.execPath), process.platform === "win32" ? "node_modules/npm/bin/npx-cli.js" : "../lib/node_modules/npm/bin/npx-cli.js");
+    if (fs15.existsSync(npxCli)) return { command: process.execPath, args: [fs15.realpathSync(npxCli), "-y", PACKAGE, "mcp"], env };
     return { command: "npx", args: ["-y", PACKAGE, "mcp"], env };
   }
   return { command: process.execPath, args: [cli, "mcp"] };
 }
 function claudeDesktopConfig() {
-  if (process.platform === "darwin") return path13.join(os2.homedir(), "Library/Application Support/Claude/claude_desktop_config.json");
-  if (process.platform === "win32") return path13.join(process.env.APPDATA ?? path13.join(os2.homedir(), "AppData/Roaming"), "Claude/claude_desktop_config.json");
-  return path13.join(os2.homedir(), ".config/Claude/claude_desktop_config.json");
+  if (process.platform === "darwin") return path14.join(os2.homedir(), "Library/Application Support/Claude/claude_desktop_config.json");
+  if (process.platform === "win32") return path14.join(process.env.APPDATA ?? path14.join(os2.homedir(), "AppData/Roaming"), "Claude/claude_desktop_config.json");
+  return path14.join(os2.homedir(), ".config/Claude/claude_desktop_config.json");
 }
 function readJson(file2) {
-  if (!fs14.existsSync(file2)) return {};
-  const text2 = fs14.readFileSync(file2, "utf8");
+  if (!fs15.existsSync(file2)) return {};
+  const text2 = fs15.readFileSync(file2, "utf8");
   if (!text2.trim()) return {};
   try {
     return JSON.parse(text2);
@@ -56019,15 +56226,15 @@ ${JSON.stringify({ [SERVER]: serverCommand() }, null, 2)}`);
 }
 function jsonPlan(file2, key, entry, remove) {
   const cfg = readJson(file2);
-  const before = fs14.existsSync(file2) ? fs14.readFileSync(file2, "utf8") : void 0;
+  const before = fs15.existsSync(file2) ? fs15.readFileSync(file2, "utf8") : void 0;
   const servers = cfg[key] ??= {};
   if (remove) delete servers[SERVER];
   else servers[SERVER] = entry;
   return { file: file2, before, after: JSON.stringify(cfg, null, 2) + "\n", notes: [] };
 }
 function codexPlan(remove) {
-  const file2 = path13.join(process.env.CODEX_HOME ?? path13.join(os2.homedir(), ".codex"), "config.toml");
-  const before = fs14.existsSync(file2) ? fs14.readFileSync(file2, "utf8") : "";
+  const file2 = path14.join(process.env.CODEX_HOME ?? path14.join(os2.homedir(), ".codex"), "config.toml");
+  const before = fs15.existsSync(file2) ? fs15.readFileSync(file2, "utf8") : "";
   const header = `[mcp_servers.${SERVER}]`;
   const lines = before.split("\n");
   const out = [];
@@ -56048,7 +56255,7 @@ command = ${tomlString(command)}
 args = [${args.map(tomlString).join(", ")}]
 ${envLine}`;
   }
-  return { file: file2, before: before || void 0, after, skillsDir: path13.join(path13.dirname(file2), "skills"), notes: [] };
+  return { file: file2, before: before || void 0, after, skillsDir: path14.join(path14.dirname(file2), "skills"), notes: [] };
 }
 function planFor(host, remove = false) {
   const { command, args, env } = serverCommand();
@@ -56068,9 +56275,9 @@ function planFor(host, remove = false) {
       return p2;
     }
     case "opencode": {
-      const dir = path13.join(process.env.XDG_CONFIG_HOME ?? path13.join(os2.homedir(), ".config"), "opencode");
-      const p2 = jsonPlan(path13.join(dir, "opencode.json"), "mcp", { type: "local", command: [command, ...args], enabled: true, ...env ? { environment: env } : {} }, remove);
-      p2.skillsDir = path13.join(dir, "skills");
+      const dir = path14.join(process.env.XDG_CONFIG_HOME ?? path14.join(os2.homedir(), ".config"), "opencode");
+      const p2 = jsonPlan(path14.join(dir, "opencode.json"), "mcp", { type: "local", command: [command, ...args], enabled: true, ...env ? { environment: env } : {} }, remove);
+      p2.skillsDir = path14.join(dir, "skills");
       p2.notes.push("Check with `opencode mcp list`; restart the OpenCode app if it's running.");
       return p2;
     }
@@ -56080,7 +56287,7 @@ function planFor(host, remove = false) {
       return p2;
     }
     case "cursor": {
-      const p2 = jsonPlan(path13.join(os2.homedir(), ".cursor", "mcp.json"), "mcpServers", entry, remove);
+      const p2 = jsonPlan(path14.join(os2.homedir(), ".cursor", "mcp.json"), "mcpServers", entry, remove);
       p2.notes.push("Enable it under Cursor Settings \u2192 MCP if Cursor asks.");
       return p2;
     }
@@ -56095,24 +56302,24 @@ function changedLines(before, after) {
   ].join("\n");
 }
 function backup(file2) {
-  if (fs14.existsSync(file2)) fs14.copyFileSync(file2, `${file2}.bak`);
+  if (fs15.existsSync(file2)) fs15.copyFileSync(file2, `${file2}.bak`);
 }
 function placeSkills(dir, remove, dry, log) {
   for (const s of SKILLS) {
-    const to = path13.join(dir, s);
+    const to = path14.join(dir, s);
     if (remove) {
-      if (fs14.existsSync(to)) {
+      if (fs15.existsSync(to)) {
         log(`remove skill ${to}`);
-        if (!dry) fs14.rmSync(to, { recursive: true, force: true });
+        if (!dry) fs15.rmSync(to, { recursive: true, force: true });
       }
       continue;
     }
-    const from = path13.join(pkgRoot(), "skills", s);
+    const from = path14.join(pkgRoot(), "skills", s);
     log(`skill ${s} \u2192 ${to}`);
     if (dry) continue;
-    fs14.rmSync(to, { recursive: true, force: true });
-    fs14.mkdirSync(dir, { recursive: true });
-    fs14.cpSync(from, to, { recursive: true });
+    fs15.rmSync(to, { recursive: true, force: true });
+    fs15.mkdirSync(dir, { recursive: true });
+    fs15.cpSync(from, to, { recursive: true });
   }
 }
 function install(host, opts = {}) {
@@ -56128,8 +56335,8 @@ function install(host, opts = {}) {
       if (dry) log(changedLines(plan.before ?? "", plan.after));
       else {
         backup(plan.file);
-        fs14.mkdirSync(path13.dirname(plan.file), { recursive: true });
-        fs14.writeFileSync(plan.file, plan.after);
+        fs15.mkdirSync(path14.dirname(plan.file), { recursive: true });
+        fs15.writeFileSync(plan.file, plan.after);
       }
     }
   }
@@ -56155,7 +56362,7 @@ var init_install = __esm({
     SERVER = "agent-graph";
     SKILLS = ["agent-graph", "agent-graph-authoring"];
     HOSTS = ["claude-code", "claude-desktop", "opencode", "codex", "cursor"];
-    pkgRoot = () => path13.resolve(path13.dirname(fs14.realpathSync(process.argv[1])), "..");
+    pkgRoot = () => path14.resolve(path14.dirname(fs15.realpathSync(process.argv[1])), "..");
     tomlString = (s) => JSON.stringify(s);
   }
 });
@@ -56165,8 +56372,8 @@ var hooks_exports = {};
 __export(hooks_exports, {
   runHook: () => runHook
 });
-import fs15 from "node:fs";
-import path14 from "node:path";
+import fs16 from "node:fs";
+import path15 from "node:path";
 async function readStdin() {
   if (process.stdin.isTTY) return {};
   let s = "";
@@ -56183,7 +56390,7 @@ async function runHook(projectArg, event = "UserPromptSubmit") {
   const c = await EngineClient.find(project2);
   if (!c) return;
   const s = await c.state();
-  const here = (x) => !x.project || x.project === path14.resolve(project2);
+  const here = (x) => !x.project || x.project === path15.resolve(project2);
   const tasks = s.userTasks.filter(here);
   const sessionJobs = s.sessionJobs.filter((j2) => j2.state === "Created" && here(j2));
   const incidents = s.incidents.filter(here);
@@ -56195,21 +56402,21 @@ async function runHook(projectArg, event = "UserPromptSubmit") {
     ...event === "SessionStart" ? elsewhere.map((x) => `e${x.key}`) : []
   ].sort();
   if (!keys.length) return;
-  const seenFile = path14.join(engineDir(), `hook-seen-${projectSlug(project2)}.json`);
+  const seenFile = path15.join(engineDir(), `hook-seen-${projectSlug(project2)}.json`);
   if (event === "UserPromptSubmit") {
     let seen = [];
     try {
-      seen = JSON.parse(fs15.readFileSync(seenFile, "utf8"));
+      seen = JSON.parse(fs16.readFileSync(seenFile, "utf8"));
     } catch {
     }
     if (keys.every((k2) => seen.includes(k2))) return;
   }
-  fs15.writeFileSync(seenFile, JSON.stringify(keys));
+  fs16.writeFileSync(seenFile, JSON.stringify(keys));
   const lines = ["Agent Graph Engine \u2014 work waiting in this project's flows:"];
   for (const t of tasks)
     lines.push(`- user task ${t.key}: ${t.flowId}/${t.elementId}${t.title ? ` "${t.title}"` : ""}${t.form?.title ? ` \u2014 ${t.form.title}` : ""} (${c.explorerUrl(`task=${t.key}`)})`);
   if (elsewhere.length) {
-    const names = [...new Set(elsewhere.map((x) => path14.basename(x.project)))];
+    const names = [...new Set(elsewhere.map((x) => path15.basename(x.project)))];
     lines.push(`- ${elsewhere.length} task(s)/incident(s) waiting in other projects (${names.join(", ")}) \u2014 flow_status lists them`);
   }
   if (sessionJobs.length) lines.push(`- ${sessionJobs.length} job(s) assigned to this session (session_job_next)`);
@@ -56234,13 +56441,16 @@ init_client();
 init_summary();
 init_input();
 import { spawn as spawn5 } from "node:child_process";
-import path15 from "node:path";
+import path16 from "node:path";
 var HELP = `nage \u2014 Nano Agent Graph Engine
 
   nage check [file] [--json]     type-check, compile and lint flows/*.flow.ts (or one file);
                                  exit code 1 on errors. Writes nothing. --no-types skips tsc
   nage up                        start the engine (one per user) if needed, print its URL
   nage down                      stop the engine
+  nage restart [--force]         stop the engine and start it from this install (after a plugin
+                                 update); refuses while steps run unless --force
+  nage doctor                    this install's version vs the running engine's; exit 1 if it is stale
   nage status                    flows here; runs, open tasks, incidents in every project
   nage start <flow> [--field value \u2026] [json] [--title t] [--agent [step=]cli] [--model [step=]m]
                                  start an instance: input fields as flags (or name=value),
@@ -56283,9 +56493,9 @@ function arg(name2) {
   return v2;
 }
 var projectOpt = arg("--project");
-var project = projectOpt ? path15.resolve(projectOpt) : resolveProject();
+var project = projectOpt ? path16.resolve(projectOpt) : resolveProject();
 var [cmd, ...rest] = process.argv.slice(2);
-if (path15.basename(process.argv[1] ?? "") === "age" && cmd !== "mcp" && cmd !== "hook" && cmd !== "daemon")
+if (path16.basename(process.argv[1] ?? "") === "age" && cmd !== "mcp" && cmd !== "hook" && cmd !== "daemon")
   console.error("note: `age` is now `nage` (the old name goes away in a later release)");
 function parseVars(s) {
   if (!s) return {};
@@ -56295,16 +56505,21 @@ function parseVars(s) {
     throw new Error(`variables must be JSON, got: ${s}`);
   }
 }
+async function connect() {
+  const c = await EngineClient.connect(project);
+  if (c.staleNote) console.error(`warning: ${c.staleNote}`);
+  return c;
+}
 async function main() {
   switch (cmd) {
     case "check": {
       const json5 = rest.includes("--json");
       const file2 = rest.find((a) => !a.startsWith("--"));
-      const r2 = file2 ? [await checkFile(path15.resolve(file2))] : await checkProject(project);
+      const r2 = file2 ? [await checkFile(path16.resolve(file2))] : await checkProject(project);
       const typed = rest.includes("--no-types") || addTypeProblems(r2);
       if (json5)
         console.log(JSON.stringify({ ok: !r2.some((x) => x.problems.some((p2) => p2.severity === "error")), typesChecked: typed && !rest.includes("--no-types"), files: r2.map((x) => ({ file: x.file, flows: x.flows.map((f2) => ({ id: f2.id, input: f2.input })), problems: x.problems })) }, null, 2));
-      else if (!r2.length) console.log(`no flows in ${path15.join(project, "flows")}`);
+      else if (!r2.length) console.log(`no flows in ${path16.join(project, "flows")}`);
       else console.log(formatProblems(r2) + (typed ? "" : "\n(type check skipped: dist/typecheck missing \u2014 rebuild the plugin)"));
       const code = r2.some((x) => x.problems.some((p2) => p2.severity === "error")) ? 1 : 0;
       process.stdout.write("", () => process.exit(code));
@@ -56315,11 +56530,11 @@ async function main() {
       if (rest[0] === "show") {
         if (!rest[1]) throw new Error("usage: nage agent show <flow>");
         const { formatAgentPlan: formatAgentPlan2 } = await Promise.resolve().then(() => (init_summary(), summary_exports));
-        console.log(formatAgentPlan2(await (await EngineClient.connect(project)).agentPlan(rest[1], "cli")));
+        console.log(formatAgentPlan2(await (await connect()).agentPlan(rest[1], "cli")));
         break;
       }
       if (rest[0] === "assign" || rest[0] === "unassign") {
-        const c = await EngineClient.connect(project);
+        const c = await connect();
         const take = (name2) => {
           const i = rest.indexOf(name2);
           return i < 0 ? void 0 : rest.splice(i, 2)[1];
@@ -56391,11 +56606,11 @@ ${note}` : ""}`);
       return;
     }
     case "up": {
-      console.log((await EngineClient.connect(project)).url);
+      console.log((await connect()).url);
       return;
     }
     case "open": {
-      const c = await EngineClient.connect(project);
+      const c = await connect();
       const target = c.explorerUrl((rest[0] ?? "").replace(/^#/, ""));
       console.log(target);
       openBrowser(target);
@@ -56407,14 +56622,39 @@ ${note}` : ""}`);
       await c.shutdown();
       return console.log("stopped");
     }
+    case "restart": {
+      const { restartDaemon: restartDaemon2 } = await Promise.resolve().then(() => (init_paths(), paths_exports));
+      const { old, info } = await restartDaemon2(project, rest.includes("--force"));
+      return console.log(`engine ${info.version} running at ${new EngineClient(project, info).url}${old ? ` (was ${old.version ?? "unversioned"})` : ""}`);
+    }
+    case "doctor": {
+      const { ENGINE_ENTRY: ENGINE_ENTRY2, ENGINE_VERSION: ENGINE_VERSION2 } = await Promise.resolve().then(() => (init_version(), version_exports));
+      const { engineDir: engineDir2 } = await Promise.resolve().then(() => (init_paths(), paths_exports));
+      const c = await EngineClient.find(project);
+      console.log(`this install   ${ENGINE_VERSION2}  ${ENGINE_ENTRY2}`);
+      if (!c) return console.log(`engine         not running (it starts on demand, from whichever install asks first)
+state dir      ${engineDir2()}`);
+      console.log(`engine         ${c.info.version ?? "unversioned (older than this check)"}  ${c.info.entry ?? "?"}  (pid ${c.info.pid}, ${c.url}, since ${c.info.startedAt})`);
+      console.log(`state dir      ${engineDir2()}`);
+      const note = c.staleNote;
+      if (note) {
+        console.log(`
+\u2717 ${note}`);
+        process.exitCode = 1;
+      } else if (c.info.entry && c.info.entry !== ENGINE_ENTRY2) {
+        console.log(`
+\u2713 up to date, but the engine runs from a different install than this one (${c.info.entry}); it keeps using that code until restarted.`);
+      } else console.log("\n\u2713 the engine is up to date");
+      return;
+    }
     case "status": {
-      const c = await EngineClient.connect(project);
+      const c = await connect();
       console.log(`${summarize(await c.state(), project)}
 explorer: ${c.explorerUrl()}`);
       return;
     }
     case "start": {
-      const c = await EngineClient.connect(project);
+      const c = await connect();
       if (!rest[0]) throw new Error("usage: nage start <flow> [--field value \u2026] [json]");
       const { takeRunAgents: takeRunAgents2 } = await Promise.resolve().then(() => (init_agents(), agents_exports));
       const { agents, rest: args } = takeRunAgents2(rest.slice(1));
@@ -56424,12 +56664,12 @@ explorer: ${c.explorerUrl()}`);
       return;
     }
     case "tasks": {
-      const s = await (await EngineClient.connect(project)).state(true);
+      const s = await (await connect()).state(true);
       console.log(JSON.stringify(s.userTasks.map(({ variables, ...t }) => t), null, 2));
       return;
     }
     case "complete": {
-      await (await EngineClient.connect(project)).completeTask(rest[0], parseVars(rest[1]));
+      await (await connect()).completeTask(rest[0], parseVars(rest[1]));
       console.log("completed");
       return;
     }
