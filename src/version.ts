@@ -38,14 +38,16 @@ export function installCommand(
   },
 ): string {
   const cli = ["cli.js", "cli.ts"].map((f) => path.join(ENGINE_ENTRY, f));
-  const run = (node: string) => `${node} "${fs.existsSync(cli[0]) ? cli[0] : cli[1]}" ${args}`;
   const win = platform === "win32";
+  // Single quotes, as a POSIX shell still expands $ and backticks inside double ones.
+  const quote = (p: string) => (win ? `"${p}"` : `'${p.replaceAll("'", "'\\''")}'`);
+  const run = (node: string) => `${node} ${quote(fs.existsSync(cli[0]) ? cli[0] : cli[1])} ${args}`;
   // An app's built-in Node can be the app's own (Electron) binary: without this it opens the app.
-  if (electron) return `${win ? 'set "ELECTRON_RUN_AS_NODE=1" && ' : "ELECTRON_RUN_AS_NODE=1 "}${run(`"${execPath}"`)}`;
+  if (electron) return `${win ? 'set "ELECTRON_RUN_AS_NODE=1" && ' : "ELECTRON_RUN_AS_NODE=1 "}${run(quote(execPath))}`;
   // PowerShell doesn't run a quoted path, so use plain `node` there when it is this same Node.
   const same = (dir: string) => path.win32.join(dir, "node.exe").toLowerCase() === execPath.toLowerCase();
   if (win && PATH?.split(";").some(same)) return run("node");
-  return run(`"${execPath}"`);
+  return run(quote(execPath));
 }
 
 /** <0, 0, >0 like a comparator, on major.minor.patch (a pre-release suffix is ignored). */

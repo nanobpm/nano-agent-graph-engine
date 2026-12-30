@@ -199,7 +199,7 @@ runs it with, so you don't need one installed.
 
 ```sh
 claude plugin update nano-agent-graph-engine@nanobpm   # then restart Claude Code
-"<node>" "<plugin folder>/dist/cli.js" restart         # copy this line from the warning
+'<node>' '<plugin folder>/dist/cli.js' restart         # copy this line from the warning
 ```
 
 **npm global install.** Update the package, then use `nage`. This starts the engine from the global install, not from
