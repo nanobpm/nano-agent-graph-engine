@@ -28,12 +28,42 @@ test("installCommand names the Node that runs it, in a form the platform's shell
   const app = "/Applications/Some App.app/Contents/MacOS/Some App";
   assert.equal(installCommand("up", { platform: "darwin", execPath: app, electron: "40.0.0" }), `ELECTRON_RUN_AS_NODE=1 '${app}' '${cli}' up`);
   const win = "C:\\Program Files\\nodejs\\node.exe";
-  assert.equal(installCommand("up", { platform: "win32", execPath: win, PATH: "C:\\Windows;c:\\program files\\nodejs\\" }), `node "${cli}" up`);
-  assert.equal(installCommand("up", { platform: "win32", execPath: win, PATH: "C:\\Windows;D:\\other" }), `"${win}" "${cli}" up`);
+  const exists = (f: string) => f.toLowerCase() === win.toLowerCase();
+  assert.equal(installCommand("up", { platform: "win32", execPath: win, PATH: "C:\\Windows;c:\\program files\\nodejs\\", exists }), `node "${cli}" up`);
+  assert.equal(installCommand("up", { platform: "win32", execPath: win, PATH: "C:\\Windows;D:\\other", exists }), `"${win}" "${cli}" up`);
   assert.equal(installCommand("up", { platform: "win32", execPath: win, electron: "40.0.0" }), `set "ELECTRON_RUN_AS_NODE=1" && "${win}" "${cli}" up`);
 });
 
-// Messages are compared with installCommand(), whose form depends on the platform; the test above pins the forms.
+test("installCommand uses plain node on Windows only when the first node.exe on PATH is this one", () => {
+  const execPath = "C:\\node22\\node.exe";
+  const exists = (f: string) => ["C:\\node18\\node.exe", execPath].includes(f);
+  const up = (PATH: string) => installCommand("up", { platform: "win32", execPath, PATH, exists });
+  assert.equal(up("C:\\node18;C:\\node22"), `"${execPath}" "${cli}" up`, "another Node shadows it");
+  assert.equal(up("C:\\node22;C:\\node18"), `node "${cli}" up`);
+});
+
+test("installCommand names the state dir when AGE_STATE_DIR is set", () => {
+  const posix = { platform: "linux", execPath: "/opt/bin/node", stateDir: "/tmp/it's my state" };
+  const dir = "AGE_STATE_DIR='/tmp/it'\\''s my state'";
+  assert.equal(installCommand("up", posix), `${dir} '/opt/bin/node' '${cli}' up`);
+  assert.equal(installCommand("up", { ...posix, electron: "40.0.0" }), `${dir} ELECTRON_RUN_AS_NODE=1 '/opt/bin/node' '${cli}' up`);
+  const execPath = "C:\\node22\\node.exe";
+  const win = { platform: "win32", execPath, stateDir: "D:\\it's my state", exists: (f: string) => f === execPath };
+  const set = `set "AGE_STATE_DIR=D:\\it's my state" && `;
+  assert.equal(installCommand("up", win), `${set}"${execPath}" "${cli}" up`);
+  assert.equal(installCommand("up", { ...win, PATH: "C:\\node22" }), `${set}node "${cli}" up`);
+  assert.equal(installCommand("up", { ...win, electron: "40.0.0" }), `${set}set "ELECTRON_RUN_AS_NODE=1" && "${execPath}" "${cli}" up`);
+  const { platform } = process;
+  const relative = installCommand("up", { platform, execPath, stateDir: "some state" });
+  assert.equal(relative, installCommand("up", { platform, execPath, stateDir: path.resolve("some state") }), "a relative dir is made absolute");
+  assert.ok(relative.includes(path.basename(process.cwd())), relative);
+});
+
+/** The command a CLI started by this test prints: it has its own AGE_STATE_DIR. */
+const printed = (args: string, stateDir: string) =>
+  installCommand(args, { platform: process.platform, execPath: process.execPath, electron: process.versions.electron, PATH: process.env.PATH, stateDir });
+
+// Messages are compared with installCommand(), whose form depends on the platform; the tests above pin the forms.
 test("staleNote: only an engine older than the client is stale", () => {
   assert.match(staleNote({ version: "0.18.4" }, "0.19.0")!, /0\.18\.4.*0\.19\.0/);
   assert.match(staleNote({}, "0.19.0")!, /doesn't report a version/);
@@ -109,7 +139,7 @@ export const slow = defineFlow("slow", (w) => {
 }
 
 test("the engine itself refuses an ifIdle shutdown while a step runs; --force restarts", async () => {
-  const { run, info } = sandbox();
+  const { state, run, info } = sandbox();
   try {
     const s = await run(cli, "start", "slow");
     assert.equal(s.status, 0, s.stderr);
@@ -127,7 +157,7 @@ test("the engine itself refuses an ifIdle shutdown while a step runs; --force re
     const refused = await run(cli, "restart");
     assert.equal(refused.status, 1);
     assert.match(refused.stderr, /1 step\(s\) are running/);
-    assert.ok(refused.stderr.includes(`\`${installCommand("restart --force")}\``), refused.stderr);
+    assert.ok(refused.stderr.includes(`\`${printed("restart --force", state)}\``), refused.stderr);
     assert.equal(info().pid, first.pid);
     const forced = await run(cli, "restart", "--force");
     assert.equal(forced.status, 0, forced.stderr);
@@ -216,7 +246,7 @@ test("nage restart fails when an engine of another install took over", async () 
     const r = await restart;
     assert.equal(r.status, 1, r.stdout);
     assert.match(r.stderr, /another engine \(0\.1\.0, .*started during the restart/);
-    assert.ok(r.stderr.includes(`run \`${installCommand("restart")}\` again`), r.stderr);
+    assert.ok(r.stderr.includes(`run \`${printed("restart", state)}\` again`), r.stderr);
     await run(cli, "down");
     await rival;
   } finally {
@@ -225,22 +255,27 @@ test("nage restart fails when an engine of another install took over", async () 
   }
 });
 
-test("the command in the warning restarts the engine from the install that printed it, without nage or node on PATH", { skip: process.platform === "win32" && "runs the POSIX form in /bin/sh" }, async () => {
+test("the command in the warning restarts the engine from the install that printed it, without nage or node on PATH or AGE_STATE_DIR", { skip: process.platform === "win32" && "runs the POSIX form in /bin/sh" }, async () => {
   const { env, run, info } = sandbox();
   const plugin = path.join(otherInstall("99.0.0", "age $plugin's "), "src"); // characters a shell would interpret
   const bin = fs.mkdtempSync(path.join(os.tmpdir(), "age-bin-")); // empty
+  // The shell the command is pasted into: without AGE_STATE_DIR, a wrong command would use this home's engine.
+  const { AGE_STATE_DIR: _, ...bare } = env;
+  const shellEnv = { ...bare, PATH: bin, HOME: fs.mkdtempSync(path.join(os.tmpdir(), "age-home-")) };
   try {
     assert.equal((await run(cli, "up")).status, 0);
     assert.equal(info().entry, path.join(root, "src"));
     const { stderr } = await run(path.join(plugin, "cli.ts"), "status");
     const command = /warning: The running engine is .*`(.+)`/.exec(stderr)?.[1];
     assert.ok(command, stderr);
-    const r = spawnSync("/bin/sh", ["-c", command], { env: { ...env, PATH: bin }, encoding: "utf8", timeout: 60_000 });
+    const r = spawnSync("/bin/sh", ["-c", command], { env: shellEnv, encoding: "utf8", timeout: 60_000 });
     assert.equal(r.status, 0, r.stderr);
     assert.equal(info().entry, plugin);
+    assert.equal(fs.existsSync(path.join(shellEnv.HOME, ".agent-graph")), false, "no other engine is started");
     const d = await run(path.join(plugin, "cli.ts"), "doctor");
     assert.equal(d.status, 0, d.stdout + d.stderr);
   } finally {
+    spawnSync(process.execPath, [cli, "down"], { env: shellEnv, timeout: 60_000 }); // one a wrong command started
     await run(cli, "down");
   }
 });
@@ -260,11 +295,11 @@ test("nage restart names this install's command when the engine refuses or doesn
   try {
     const busy = await run(cli, "restart");
     assert.equal(busy.status, 1);
-    assert.ok(busy.stderr.includes(`1 step(s) are running: \`${installCommand("restart --force")}\``), busy.stderr);
+    assert.ok(busy.stderr.includes(`1 step(s) are running: \`${printed("restart --force", state)}\``), busy.stderr);
     refuse = false;
     const stuck = await run(cli, "restart");
     assert.equal(stuck.status, 1);
-    assert.ok(stuck.stderr.includes(`did not exit; stop it yourself and run \`${installCommand("up")}\``), stuck.stderr);
+    assert.ok(stuck.stderr.includes(`did not exit; stop it yourself and run \`${printed("up", state)}\``), stuck.stderr);
   } finally {
     engine.closeAllConnections();
     engine.close();

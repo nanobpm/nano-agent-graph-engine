@@ -27,26 +27,40 @@ export const ENGINE_ENTRY: string = path.dirname(fileURLToPath(import.meta.url))
 /** The shell command that runs this very install. Messages name it rather than `nage`, which a
  *  plugin install doesn't put on PATH, and which may be another install that wasn't updated.
  *  It names this process's own Node too: Claude Desktop runs the extension with its built-in
- *  one, so there may be no `node` on PATH. */
+ *  one, so there may be no `node` on PATH. And it names this process's AGE_STATE_DIR, as the
+ *  shell it is pasted into may not have it and would then act on another engine. */
 export function installCommand(
   args: string,
-  { platform, execPath, electron, PATH }: { platform: string; execPath: string; electron?: string; PATH?: string } = {
+  { platform, execPath, electron, PATH, stateDir, exists = fs.existsSync }: {
+    platform: string;
+    execPath: string;
+    electron?: string;
+    PATH?: string;
+    stateDir?: string;
+    exists?: (file: string) => boolean;
+  } = {
     platform: process.platform,
     execPath: process.execPath,
     electron: process.versions.electron,
     PATH: process.env.PATH,
+    stateDir: process.env.AGE_STATE_DIR,
   },
 ): string {
   const cli = ["cli.js", "cli.ts"].map((f) => path.join(ENGINE_ENTRY, f));
   const win = platform === "win32";
   // Single quotes, as a POSIX shell still expands $ and backticks inside double ones.
   const quote = (p: string) => (win ? `"${p}"` : `'${p.replaceAll("'", "'\\''")}'`);
-  const run = (node: string) => `${node} ${quote(fs.existsSync(cli[0]) ? cli[0] : cli[1])} ${args}`;
+  const setEnv = (name: string, value: string) => (win ? `set "${name}=${value}" && ` : `${name}=${value} `);
+  // Absolute, as engineDir() resolves it: the shell may be in another folder.
+  const dir = stateDir === undefined ? undefined : (win ? path.win32 : path.posix).resolve(stateDir);
+  const state = dir === undefined ? "" : setEnv("AGE_STATE_DIR", win ? dir : quote(dir));
+  const run = (node: string) => `${state}${node} ${quote(fs.existsSync(cli[0]) ? cli[0] : cli[1])} ${args}`;
   // An app's built-in Node can be the app's own (Electron) binary: without this it opens the app.
-  if (electron) return `${win ? 'set "ELECTRON_RUN_AS_NODE=1" && ' : "ELECTRON_RUN_AS_NODE=1 "}${run(quote(execPath))}`;
-  // PowerShell doesn't run a quoted path, so use plain `node` there when it is this same Node.
-  const same = (dir: string) => path.win32.join(dir, "node.exe").toLowerCase() === execPath.toLowerCase();
-  if (win && PATH?.split(";").some(same)) return run("node");
+  if (electron) return run(`${setEnv("ELECTRON_RUN_AS_NODE", "1")}${quote(execPath)}`);
+  // PowerShell doesn't run a quoted path, so use plain `node` there when that runs this same Node:
+  // the first one on PATH, as a later one is shadowed.
+  const first = win ? PATH?.split(";").map((d) => path.win32.join(d, "node.exe")).find((f) => exists(f)) : undefined;
+  if (first?.toLowerCase() === execPath.toLowerCase()) return run("node");
   return run(quote(execPath));
 }
 
