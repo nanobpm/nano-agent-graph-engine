@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.20.0](https://github.com/nanobpm/nano-agent-graph-engine/compare/v0.19.0...v0.20.0) (2026-12-30)
+
+
+### Features
+
+* **engine:** version handshake, nage doctor and nage restart ([#47](https://github.com/nanobpm/nano-agent-graph-engine/issues/47)) ([bf3f1a9](https://github.com/nanobpm/nano-agent-graph-engine/commit/bf3f1a99d50047cf9a242a6c9c59c76be32c7f53))
+
 ## [0.19.0](https://github.com/nanobpm/nano-agent-graph-engine/compare/v0.18.13...v0.19.0) (2026-12-22)
 
 
