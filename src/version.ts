@@ -25,10 +25,27 @@ export const ENGINE_VERSION: string = (() => {
 export const ENGINE_ENTRY: string = path.dirname(fileURLToPath(import.meta.url));
 
 /** The shell command that runs this very install. Messages name it rather than `nage`, which a
- *  plugin install doesn't put on PATH, and which may be another install that wasn't updated. */
-export function installCommand(args: string): string {
+ *  plugin install doesn't put on PATH, and which may be another install that wasn't updated.
+ *  It names this process's own Node too: Claude Desktop runs the extension with its built-in
+ *  one, so there may be no `node` on PATH. */
+export function installCommand(
+  args: string,
+  { platform, execPath, electron, PATH }: { platform: string; execPath: string; electron?: string; PATH?: string } = {
+    platform: process.platform,
+    execPath: process.execPath,
+    electron: process.versions.electron,
+    PATH: process.env.PATH,
+  },
+): string {
   const cli = ["cli.js", "cli.ts"].map((f) => path.join(ENGINE_ENTRY, f));
-  return `node "${fs.existsSync(cli[0]) ? cli[0] : cli[1]}" ${args}`;
+  const run = (node: string) => `${node} "${fs.existsSync(cli[0]) ? cli[0] : cli[1]}" ${args}`;
+  const win = platform === "win32";
+  // An app's built-in Node can be the app's own (Electron) binary: without this it opens the app.
+  if (electron) return `${win ? 'set "ELECTRON_RUN_AS_NODE=1" && ' : "ELECTRON_RUN_AS_NODE=1 "}${run(`"${execPath}"`)}`;
+  // PowerShell doesn't run a quoted path, so use plain `node` there when it is this same Node.
+  const same = (dir: string) => path.win32.join(dir, "node.exe").toLowerCase() === execPath.toLowerCase();
+  if (win && PATH?.split(";").some(same)) return run("node");
+  return run(`"${execPath}"`);
 }
 
 /** <0, 0, >0 like a comparator, on major.minor.patch (a pre-release suffix is ignored). */

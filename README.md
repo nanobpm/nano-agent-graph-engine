@@ -194,11 +194,12 @@ server compare their version with the running engine's and say so when it is old
 command that restarts it from the install that printed the warning.
 
 **Claude Code plugin.** Update it and restart Claude Code. Then run the exact command shown in the warning; the plugin
-doesn't put `nage` on your PATH.
+doesn't put `nage` on your PATH. The Claude Desktop extension works the same way: its warning names the Node that Desktop
+runs it with, so you don't need one installed.
 
 ```sh
 claude plugin update nano-agent-graph-engine@nanobpm   # then restart Claude Code
-node "<plugin folder>/dist/cli.js" restart             # copy this line from the warning
+"<node>" "<plugin folder>/dist/cli.js" restart         # copy this line from the warning
 ```
 
 **npm global install.** Update the package, then use `nage`. This starts the engine from the global install, not from
