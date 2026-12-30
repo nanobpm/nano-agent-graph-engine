@@ -14,11 +14,12 @@ import { TranscriptWriter, readTranscript, pruneTranscripts, linkAgentJob, jobFo
 import { AgentRecorder } from "./agent-record.ts";
 import { Notifier, notify, notifyMode, revealPath, type Notice } from "./notify.ts";
 import { newEngine, type TestEngine } from "./wasm.ts";
-import { acquireEngineLock, defaultHome, engineDir, findDaemon, projectSlug, promptFile, type DaemonInfo } from "./paths.ts";
+import { acquireEngineLock, busyMessage, defaultHome, engineDir, findDaemon, projectSlug, promptFile, type DaemonInfo } from "./paths.ts";
 import { explorerHtml } from "./explorer-html.ts";
 import * as explorer from "./explorer-api.ts";
 import { StepPool } from "./step-pool.ts";
 import { isRemote, resolveFormImage } from "./form-images.ts";
+import { ENGINE_ENTRY, ENGINE_VERSION } from "./version.ts";
 import { parseLimits, Worker, type ActivatedJob, type JobResult } from "./worker.ts";
 import { checkInput, formatInputProblems, type InputProblem } from "./input.ts";
 
@@ -805,6 +806,14 @@ export class Host {
     this.timer = setInterval(() => this.tick(), TICK_MS);
   }
 
+  /** Stop handing out jobs, ahead of a shutdown. With `ifIdle`, only when no step runs. The
+   *  check and the stop are one synchronous step, so no job can start in between. */
+  quiesce(ifIdle = false): boolean {
+    if (ifIdle && this.running.size) return false;
+    clearInterval(this.timer);
+    return true;
+  }
+
   stop() {
     if (this.timer) clearInterval(this.timer);
     this.worker.stop();
@@ -898,7 +907,7 @@ export async function serve(port = Number(process.env.AGE_PORT ?? 0)) {
     let mm: RegExpMatchArray | null;
     try {
       if (req.method === "GET" && (p === "/" || p === "/index.html")) return send(res, 200, explorerHtml(), "text/html; charset=utf-8");
-      if (req.method === "GET" && p === "/api/health") return send(res, 200, { ok: true, pid: process.pid });
+      if (req.method === "GET" && p === "/api/health") return send(res, 200, { ok: true, pid: process.pid, version: ENGINE_VERSION, entry: ENGINE_ENTRY });
       if (req.method === "GET" && p === "/api/task-image") {
         const img = host.taskImage(url.searchParams.get("task") ?? "", Number(url.searchParams.get("i")));
         if (!img) return send(res, 404, { error: "no such image" });
@@ -1000,6 +1009,7 @@ export async function serve(port = Number(process.env.AGE_PORT ?? 0)) {
         return send(res, 200, (host.setVariables(b.scopeKey ?? mm[1], b.variables ?? {}, !!b.local), { ok: true }));
       if (p === "/api/messages") return send(res, 200, (host.correlate(b.name, b.correlationKey ?? "", b.variables ?? {}), { ok: true }));
       if (p === "/api/shutdown") {
+        if (!host.quiesce(b.ifIdle === true)) return send(res, 409, { error: busyMessage(host.running.size) });
         send(res, 200, { ok: true });
         setTimeout(() => shutdown(), 50);
         return;
@@ -1040,7 +1050,7 @@ export async function serve(port = Number(process.env.AGE_PORT ?? 0)) {
   v6.on("error", () => {}); // no IPv6 loopback: localhost resolves to 127.0.0.1
   v6.listen(addr.port, "::1");
   server.on("close", () => v6.close());
-  const info: DaemonInfo = { pid: process.pid, port: addr.port, url: `http://localhost:${addr.port}`, project: host.home, startedAt: new Date().toISOString() };
+  const info: DaemonInfo = { pid: process.pid, port: addr.port, url: `http://localhost:${addr.port}`, project: host.home, startedAt: new Date().toISOString(), version: ENGINE_VERSION, entry: ENGINE_ENTRY };
   host.url = info.url;
   host.baseUrl = info.url;
   fs.writeFileSync(infoFile, JSON.stringify(info, null, 2));

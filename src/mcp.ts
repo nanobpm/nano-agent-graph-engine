@@ -48,10 +48,34 @@ const ELICIT_TIMEOUT_MS = Number(process.env.AGE_ELICIT_TIMEOUT_MS ?? 10 * 60_00
  *  elicitation {form,url} yet never renders it. AGE_ELICIT=on|off overrides. */
 const ELICIT_BROKEN = new Set(["opencode"]);
 
-export function createServer(project: string): McpServer {
+/** The stale-engine warning of one client: what it was told, and what its next tool result adds. */
+export interface StaleNotice {
+  shown?: string;
+  pending?: string;
+}
+
+/** Each HTTP request gets its own server, so what a client was already told is kept here. Requests
+ *  carry no session (the transport is stateless): clients are told apart by User-Agent, and one
+ *  that initializes is new and is told again. */
+export function httpNotices(): (userAgent: string | undefined, body: unknown) => StaleNotice {
+  const notices = new Map<string, StaleNotice>();
+  return (userAgent = "", body) => {
+    const initializes = [body].flat().some((m: any) => m?.method === "initialize");
+    let notice = notices.get(userAgent);
+    if (!notice || initializes) notices.set(userAgent, (notice = {}));
+    return notice;
+  };
+}
+
+export function createServer(project: string, notice: StaleNotice = {}): McpServer {
   const server = new McpServer({ name: "nano-agent-graph-engine", version: "0.1.0" }, { instructions: INSTRUCTIONS });
   // One engine serves every project: the client scopes calls and explorer links to this one.
-  const engine = () => EngineClient.connect(project);
+  // A running engine older than this server (after a plugin update) is named once, on the next tool result.
+  const engine = async () => {
+    const c = await EngineClient.connect(project);
+    if (c.staleNote && c.staleNote !== notice.shown) notice.pending = notice.shown = c.staleNote;
+    return c;
+  };
   const canElicit = () => {
     if (process.env.AGE_ELICIT === "off") return false;
     if (!server.server.getClientCapabilities()?.elicitation) return false;
@@ -60,11 +84,18 @@ export function createServer(project: string): McpServer {
   const guard =
     <A,>(fn: (a: A) => Promise<Result>) =>
     async (a: A): Promise<Result> => {
+      let r: Result;
       try {
-        return await fn(a);
+        r = await fn(a);
       } catch (e: any) {
-        return text(String(e?.message ?? e), true);
+        r = text(String(e?.message ?? e), true);
       }
+      if (notice.pending) {
+        const note = `\n\n⚠ ${notice.pending}`;
+        notice.pending = undefined;
+        r = { ...r, content: [...r.content, { type: "text", text: note }] };
+      }
+      return r;
     };
 
   server.registerTool(
@@ -585,6 +616,7 @@ export async function runMcp(project: string) {
 export async function runMcpHttp(project: string, port: number) {
   const http = await import("node:http");
   const { StreamableHTTPServerTransport } = await import("@modelcontextprotocol/sdk/server/streamableHttp.js");
+  const noticeFor = httpNotices();
   http
     .createServer(async (req, res) => {
       res.setHeader("access-control-allow-origin", "*");
@@ -596,7 +628,7 @@ export async function runMcpHttp(project: string, port: number) {
       const chunks: Buffer[] = [];
       for await (const c of req) chunks.push(c as Buffer);
       const body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString()) : undefined;
-      const server = createServer(project);
+      const server = createServer(project, noticeFor(req.headers["user-agent"], body));
       if (String(body?.method ?? "").startsWith("prompts/")) await (server as any).syncFlowPrompts().catch(() => {});
       const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
       res.on("close", () => {
