@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import net from "node:net";
 import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { Host } from "../src/daemon.ts";
@@ -195,6 +196,48 @@ test("nage restart fails when an engine of another install took over", async () 
     await rival;
   } finally {
     other.old.kill();
+    await run(cli, "down");
+  }
+});
+
+test("nage mcp --http warns each client once about a stale engine, not on every request", async () => {
+  const { state, env, run, info } = sandbox();
+  assert.equal((await run(cli, "up")).status, 0);
+  fs.writeFileSync(path.join(state, "daemon.json"), JSON.stringify({ ...info(), version: "0.1.0" }));
+  const probe = net.createServer();
+  await new Promise<void>((r) => probe.listen(0, "127.0.0.1", r));
+  const { port } = probe.address() as net.AddressInfo;
+  await new Promise((r) => probe.close(r));
+  const mcp = spawn(process.execPath, [cli, "mcp", "--http", String(port)], { env, stdio: ["ignore", "ignore", "pipe"] });
+  const post = async (client: string, method: string, params: unknown) => {
+    const r = await fetch(`http://127.0.0.1:${port}/mcp`, {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json, text/event-stream", "user-agent": client },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+    });
+    return r.text();
+  };
+  const init = (client: string) => post(client, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: client, version: "1" } });
+  const warned = async (client: string) => {
+    const out = await post(client, "tools/call", { name: "flow_status", arguments: {} });
+    assert.match(out, /"content"/);
+    return /The running engine is 0\.1\.0/.test(out);
+  };
+  try {
+    await new Promise<void>((resolve, reject) => {
+      mcp.stderr.on("data", (d) => String(d).includes("/mcp") && resolve());
+      mcp.on("exit", () => reject(new Error("nage mcp exited")));
+    });
+    await init("a");
+    assert.equal(await warned("a"), true);
+    assert.equal(await warned("a"), false, "the same client is not told again");
+    await init("b");
+    assert.equal(await warned("b"), true, "another client is told");
+    assert.equal(await warned("a"), false);
+    await init("a");
+    assert.equal(await warned("a"), true, "a new connection is told");
+  } finally {
+    mcp.kill();
     await run(cli, "down");
   }
 });
