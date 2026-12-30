@@ -16,7 +16,7 @@ const HELP = `nage — Nano Agent Graph Engine
   nage up                        start the engine (one per user) if needed, print its URL
   nage down                      stop the engine
   nage restart [--force]         stop the engine and start it from this install (after a plugin
-                                 update); refuses while agent steps run unless --force
+                                 update); refuses while steps run unless --force
   nage doctor                    this install's version vs the running engine's; exit 1 if it is stale
   nage status                    flows here; runs, open tasks, incidents in every project
   nage start <flow> [--field value …] [json] [--title t] [--agent [step=]cli] [--model [step=]m]
@@ -197,17 +197,9 @@ async function main() {
       return console.log("stopped");
     }
     case "restart": {
-      const { waitForExit } = await import("./paths.ts");
-      const old = await EngineClient.find(project);
-      if (old) {
-        const running = ((await old.state(true)) as { running?: unknown[] }).running ?? [];
-        if (running.length && !rest.includes("--force"))
-          throw new Error(`${running.length} agent step(s) are running and would be interrupted; wait for them, or run \`nage restart --force\``);
-        await old.shutdown();
-        if (!(await waitForExit(old.info.pid))) throw new Error(`the engine (pid ${old.info.pid}) did not exit; stop it yourself and run \`nage up\``);
-      }
-      const c = await EngineClient.connect(project);
-      return console.log(`engine ${c.info.version ?? "?"} running at ${c.url}${old ? ` (was ${old.info.version ?? "unversioned"})` : ""}`);
+      const { restartDaemon } = await import("./paths.ts");
+      const { old, info } = await restartDaemon(project, rest.includes("--force"));
+      return console.log(`engine ${info.version} running at ${new EngineClient(project, info).url}${old ? ` (was ${old.version ?? "unversioned"})` : ""}`);
     }
     case "doctor": {
       const { ENGINE_ENTRY, ENGINE_VERSION } = await import("./version.ts");

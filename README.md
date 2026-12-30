@@ -198,7 +198,7 @@ The engine is one long-lived process per user, so it keeps running the old code 
 server compare their version with the running engine's and say so when it is older (`warning: The running engine is …`).
 `nage doctor` shows both versions and the folders they run from (exit code 1 when the engine is stale). `nage restart`
 stops the engine and starts it from the install you ran it from; runs resume from the journal, and it refuses while
-agent steps are running unless you pass `--force`.
+steps are running unless you pass `--force`.
 
 ## Use
 

@@ -4,6 +4,7 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import crypto from "node:crypto";
+import { ENGINE_ENTRY, ENGINE_VERSION } from "./version.ts";
 
 export interface DaemonInfo {
   pid: number;
@@ -61,7 +62,7 @@ export function resolveProject(start = process.env.AGE_PROJECT ?? process.env.CL
   return git ?? s;
 }
 
-export function alive(pid: number): boolean {
+function alive(pid: number): boolean {
   try {
     process.kill(pid, 0);
     return true;
@@ -132,32 +133,101 @@ export async function ensureDaemon(project: string): Promise<DaemonInfo> {
   return info;
 }
 
-async function startDaemon(project: string): Promise<DaemonInfo> {
-  const dir = engineDir();
+/** starting.lock: whoever holds it is the only one that may start an engine. Returns its
+ *  release, or undefined while another live client holds it. The holder keeps it fresh, so it
+ *  can span a restart; a lock whose owner died, or that is 15 s old, is taken over. */
+function takeStartLock(dir: string): (() => void) | undefined {
   fs.mkdirSync(dir, { recursive: true });
-  // Several clients may start at once (sessions, hooks, the mod): one spawns, the rest wait.
   const lock = path.join(dir, "starting.lock");
-  let mine = false;
-  try {
-    fs.writeFileSync(lock, String(process.pid), { flag: "wx" });
-    mine = true;
-  } catch {
-    if (Date.now() - fs.statSync(lock).mtimeMs > 15_000) {
+  const owner = () => {
+    try {
+      return Number(fs.readFileSync(lock, "utf8").trim());
+    } catch {
+      return 0; // gone
+    }
+  };
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      fs.writeFileSync(lock, String(process.pid), { flag: "wx" });
+      const fresh = setInterval(() => {
+        try {
+          if (owner() === process.pid) fs.utimesSync(lock, new Date(), new Date());
+        } catch {
+          /* gone */
+        }
+      }, 2_000);
+      fresh.unref();
+      return () => {
+        clearInterval(fresh);
+        if (owner() === process.pid) fs.rmSync(lock, { force: true });
+      };
+    } catch (e: any) {
+      if (e?.code !== "EEXIST") throw e;
+      const pid = owner();
+      const age = Date.now() - (fs.statSync(lock, { throwIfNoEntry: false })?.mtimeMs ?? 0);
+      if (age <= 15_000 && !(pid && !alive(pid))) return undefined;
       fs.rmSync(lock, { force: true }); // stale
-      return startDaemon(project);
     }
+  }
+  return undefined;
+}
+
+async function startDaemon(project: string): Promise<DaemonInfo> {
+  // Several clients may start at once (sessions, hooks, the mod): one spawns, the rest wait.
+  const release = takeStartLock(engineDir());
+  try {
+    if (release) spawnDaemon(engineDir());
+    return await waitForDaemon(project);
+  } finally {
+    release?.();
+  }
+}
+
+async function waitForDaemon(project: string): Promise<DaemonInfo> {
+  for (let i = 0; i < 150; i++) {
+    await new Promise((r) => setTimeout(r, 100));
+    const info = await findDaemon(project);
+    if (info) return info;
+  }
+  throw new Error(`engine did not start; see ${path.join(engineDir(), "daemon.log")}`);
+}
+
+/** Stop the running engine (if any) and start one from this install. The start lock is held
+ *  throughout, so a client of another install waits for ours instead of starting its own.
+ *  Without `force`, the engine itself refuses while steps run. */
+export async function restartDaemon(project: string, force = false): Promise<{ old?: DaemonInfo; info: DaemonInfo }> {
+  let release = takeStartLock(engineDir());
+  for (const end = Date.now() + 20_000; !release; release = takeStartLock(engineDir())) {
+    if (Date.now() > end) throw new Error("another client is starting or restarting the engine; try again");
+    await new Promise((r) => setTimeout(r, 100));
   }
   try {
-    if (mine) spawnDaemon(dir);
-    for (let i = 0; i < 150; i++) {
-      await new Promise((r) => setTimeout(r, 100));
-      const info = await findDaemon(project);
-      if (info) return info;
+    const old = await findDaemon(project);
+    if (old) {
+      if (!force) {
+        // Engines from before `ifIdle` ignore it and just stop, so look first. For those a step
+        // that starts between the two calls is still interrupted (and retried after the start).
+        const { running = [] } = await api<{ running?: unknown[] }>(old, "/api/state");
+        if (running.length) throw new Error(busyMessage(running.length));
+      }
+      await api(old, "/api/shutdown", { ifIdle: !force });
+      if (!(await waitForExit(old.pid))) throw new Error(`the engine (pid ${old.pid}) did not exit; stop it yourself and run \`nage up\``);
     }
+    spawnDaemon(engineDir());
+    const info = await waitForDaemon(project);
+    // `nage daemon` doesn't take the start lock: make sure the engine that answers is ours.
+    if (info.version !== ENGINE_VERSION || info.entry !== ENGINE_ENTRY)
+      throw new Error(`another engine (${info.version ?? "unversioned"}, ${info.entry ?? "unknown install"}, pid ${info.pid}) started during the restart, not this install's (${ENGINE_VERSION}, ${ENGINE_ENTRY}); run \`nage restart\` again`);
+    await api(info, "/api/projects", { path: path.resolve(project) });
+    return { old, info };
   } finally {
-    if (mine) fs.rmSync(lock, { force: true });
+    release();
   }
-  throw new Error(`engine did not start; see ${path.join(dir, "daemon.log")}`);
+}
+
+/** Why a restart without --force is refused. */
+export function busyMessage(n: number): string {
+  return `${n} step(s) are running and would be interrupted; wait for them, or run \`nage restart --force\``;
 }
 
 function spawnDaemon(dir: string) {
@@ -191,7 +261,7 @@ export function promptFile(projectDir: string, resourceId: string): string {
 }
 
 /** Wait until a process has exited (the engine, after a shutdown). */
-export async function waitForExit(pid: number, ms = 10_000): Promise<boolean> {
+async function waitForExit(pid: number, ms = 10_000): Promise<boolean> {
   const end = Date.now() + ms;
   while (alive(pid)) {
     if (Date.now() > end) return false;

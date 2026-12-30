@@ -14,7 +14,7 @@ import { TranscriptWriter, readTranscript, pruneTranscripts, linkAgentJob, jobFo
 import { AgentRecorder } from "./agent-record.ts";
 import { Notifier, notify, notifyMode, revealPath, type Notice } from "./notify.ts";
 import { newEngine, type TestEngine } from "./wasm.ts";
-import { acquireEngineLock, defaultHome, engineDir, findDaemon, projectSlug, promptFile, type DaemonInfo } from "./paths.ts";
+import { acquireEngineLock, busyMessage, defaultHome, engineDir, findDaemon, projectSlug, promptFile, type DaemonInfo } from "./paths.ts";
 import { explorerHtml } from "./explorer-html.ts";
 import * as explorer from "./explorer-api.ts";
 import { StepPool } from "./step-pool.ts";
@@ -806,6 +806,14 @@ export class Host {
     this.timer = setInterval(() => this.tick(), TICK_MS);
   }
 
+  /** Stop handing out jobs, ahead of a shutdown. With `ifIdle`, only when no step runs. The
+   *  check and the stop are one synchronous step, so no job can start in between. */
+  quiesce(ifIdle = false): boolean {
+    if (ifIdle && this.running.size) return false;
+    clearInterval(this.timer);
+    return true;
+  }
+
   stop() {
     if (this.timer) clearInterval(this.timer);
     this.worker.stop();
@@ -1001,6 +1009,7 @@ export async function serve(port = Number(process.env.AGE_PORT ?? 0)) {
         return send(res, 200, (host.setVariables(b.scopeKey ?? mm[1], b.variables ?? {}, !!b.local), { ok: true }));
       if (p === "/api/messages") return send(res, 200, (host.correlate(b.name, b.correlationKey ?? "", b.variables ?? {}), { ok: true }));
       if (p === "/api/shutdown") {
+        if (!host.quiesce(b.ifIdle === true)) return send(res, 409, { error: busyMessage(host.running.size) });
         send(res, 200, { ok: true });
         setTimeout(() => shutdown(), 50);
         return;

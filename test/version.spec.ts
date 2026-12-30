@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { Host } from "../src/daemon.ts";
 import { compareVersions, staleNote } from "../src/version.ts";
 
 test("compareVersions orders major.minor.patch and ignores a pre-release suffix", () => {
@@ -57,5 +58,143 @@ test("nage doctor flags a stale engine and nage restart replaces it", () => {
     assert.equal(nage("doctor").status, 0);
   } finally {
     nage("down");
+  }
+});
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** A state dir and a project whose "slow" flow runs one step for a minute. */
+function sandbox() {
+  const state = fs.mkdtempSync(path.join(os.tmpdir(), "age-rs-"));
+  const proj = fs.mkdtempSync(path.join(os.tmpdir(), "age-rsp-"));
+  fs.mkdirSync(path.join(proj, "flows"));
+  fs.writeFileSync(
+    path.join(proj, "flows/slow.flow.ts"),
+    `import { defineFlow } from "agent-graph-engine";
+export const slow = defineFlow("slow", (w) => {
+  w.run("nap", () => new Promise((r) => setTimeout(r, 60_000)));
+});
+`,
+  );
+  const env = { ...process.env, AGE_STATE_DIR: state, AGE_PROJECT: proj, AGE_HOME: proj, AGE_NOTIFY: "off", AGE_NO_BROWSER: "1" };
+  const run = (script: string, ...a: string[]) =>
+    new Promise<{ status: number | null; stdout: string; stderr: string }>((resolve) => {
+      const c = spawn(process.execPath, [script, ...a], { env });
+      let stdout = "";
+      let stderr = "";
+      c.stdout.on("data", (d) => (stdout += d));
+      c.stderr.on("data", (d) => (stderr += d));
+      c.on("close", (status) => resolve({ status, stdout, stderr }));
+    });
+  const info = () => JSON.parse(fs.readFileSync(path.join(state, "daemon.json"), "utf8"));
+  return { state, proj, env, run, info };
+}
+
+test("the engine itself refuses an ifIdle shutdown while a step runs; --force restarts", async () => {
+  const { run, info } = sandbox();
+  try {
+    const s = await run(cli, "start", "slow");
+    assert.equal(s.status, 0, s.stderr);
+    const first = info();
+    for (let i = 0; ; i++) {
+      const { running } = (await (await fetch(`${first.url}/api/state`)).json()) as { running: unknown[] };
+      if (running.length) break;
+      assert.ok(i < 100, "the step starts");
+      await sleep(100);
+    }
+    // No client-side look first: the refusal is the engine's.
+    const r = await fetch(`${first.url}/api/shutdown`, { method: "POST", body: JSON.stringify({ ifIdle: true }) });
+    assert.equal(r.status, 409);
+    assert.match(((await r.json()) as { error: string }).error, /1 step\(s\) are running.*--force/);
+    const refused = await run(cli, "restart");
+    assert.equal(refused.status, 1);
+    assert.match(refused.stderr, /1 step\(s\) are running/);
+    assert.equal(info().pid, first.pid);
+    const forced = await run(cli, "restart", "--force");
+    assert.equal(forced.status, 0, forced.stderr);
+    assert.notEqual(info().pid, first.pid);
+  } finally {
+    await run(cli, "down");
+  }
+});
+
+test("once a shutdown is accepted, no step starts before the engine exits", async () => {
+  const { state, proj } = sandbox();
+  const home = process.env.AGE_HOME;
+  process.env.AGE_HOME = proj;
+  const host = new Host(state);
+  try {
+    await host.reload();
+    host.run();
+    assert.equal(host.quiesce(true), true);
+    host.start("slow");
+    await sleep(1_200); // two ticks
+    assert.equal(host.running.size, 0);
+  } finally {
+    host.stop();
+    if (home === undefined) delete process.env.AGE_HOME;
+    else process.env.AGE_HOME = home;
+  }
+});
+
+/** Another install (0.1.0), and an old engine that takes 3 s to exit after its shutdown. */
+async function slowOldEngine(state: string) {
+  const other = fs.mkdtempSync(path.join(os.tmpdir(), "age-other-"));
+  fs.cpSync(path.join(root, "src"), path.join(other, "src"), { recursive: true });
+  fs.symlinkSync(path.join(root, "node_modules"), path.join(other, "node_modules"));
+  fs.writeFileSync(path.join(other, "package.json"), JSON.stringify({ name: "@nanobpm/nano-agent-graph-engine", version: "0.1.0", type: "module" }));
+  const old = spawn(process.execPath, ["-e", `
+    const fs = require("node:fs"), http = require("node:http");
+    const s = http.createServer((q, r) => {
+      r.setHeader("content-type", "application/json");
+      r.end(JSON.stringify({ ok: true, running: [] }));
+      if (q.url === "/api/shutdown") { fs.writeFileSync(process.argv[1] + "/stopping", ""); s.close(); s.closeIdleConnections(); setTimeout(() => process.exit(0), 3000); }
+    });
+    s.listen(0, "127.0.0.1", () => fs.writeFileSync(process.argv[1] + "/daemon.json", JSON.stringify({ pid: process.pid, port: s.address().port, url: "http://127.0.0.1:" + s.address().port, startedAt: "" })));
+  `, state], { stdio: "ignore" });
+  const appears = async (f: string) => {
+    for (let i = 0; !fs.existsSync(path.join(state, f)); i++) {
+      assert.ok(i < 200, `${f} appears`);
+      await sleep(50);
+    }
+  };
+  await appears("daemon.json");
+  return { cli: path.join(other, "src/cli.ts"), old, stopping: () => appears("stopping") };
+}
+
+test("a client of another install that connects during a restart gets the new engine", async () => {
+  const { state, run, info } = sandbox();
+  const other = await slowOldEngine(state);
+  try {
+    const restart = run(cli, "restart");
+    await other.stopping();
+    const up = run(other.cli, "up");
+    const r = await restart;
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /\(was unversioned\)/);
+    assert.equal((await up).status, 0);
+    assert.equal(info().entry, path.join(root, "src"));
+    assert.equal(fs.existsSync(path.join(state, "starting.lock")), false);
+  } finally {
+    other.old.kill();
+    await run(cli, "down");
+  }
+});
+
+test("nage restart fails when an engine of another install took over", async () => {
+  const { state, run } = sandbox();
+  const other = await slowOldEngine(state);
+  try {
+    const restart = run(cli, "restart");
+    await other.stopping();
+    const rival = run(other.cli, "daemon"); // started directly: no start lock
+    const r = await restart;
+    assert.equal(r.status, 1, r.stdout);
+    assert.match(r.stderr, /another engine \(0\.1\.0, .*started during the restart/);
+    await run(cli, "down");
+    await rival;
+  } finally {
+    other.old.kill();
+    await run(cli, "down");
   }
 });
