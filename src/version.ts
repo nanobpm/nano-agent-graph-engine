@@ -24,6 +24,13 @@ export const ENGINE_VERSION: string = (() => {
 /** The folder this build runs from (dist/ of a plugin install or a dev checkout, or src/). */
 export const ENGINE_ENTRY: string = path.dirname(fileURLToPath(import.meta.url));
 
+/** The shell command that runs this very install. Messages name it rather than `nage`, which a
+ *  plugin install doesn't put on PATH, and which may be another install that wasn't updated. */
+export function installCommand(args: string): string {
+  const cli = ["cli.js", "cli.ts"].map((f) => path.join(ENGINE_ENTRY, f));
+  return `node "${fs.existsSync(cli[0]) ? cli[0] : cli[1]}" ${args}`;
+}
+
 /** <0, 0, >0 like a comparator, on major.minor.patch (a pre-release suffix is ignored). */
 export function compareVersions(a: string, b: string): number {
   const n = (v: string) => v.split("-")[0].split(".").map((x) => parseInt(x, 10) || 0);
@@ -41,7 +48,7 @@ export interface EngineBuild {
  *  that reports no version predates this check, so it is older than any install that has it. */
 export function staleNote(engine: EngineBuild, self: string = ENGINE_VERSION): string | undefined {
   if (self === "unknown") return undefined;
-  const fix = "Restart it with `nage restart` (runs keep their state).";
+  const fix = `Restart it with \`${installCommand("restart")}\` (runs keep their state).`;
   if (!engine.version) return `The running engine is older than this install (${self}) and doesn't report a version. ${fix}`;
   if (engine.version === "unknown" || compareVersions(engine.version, self) >= 0) return undefined;
   return `The running engine is ${engine.version}, this install is ${self}: new features won't work until it restarts. ${fix}`;

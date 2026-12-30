@@ -4,7 +4,7 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import crypto from "node:crypto";
-import { ENGINE_ENTRY, ENGINE_VERSION } from "./version.ts";
+import { ENGINE_ENTRY, ENGINE_VERSION, installCommand } from "./version.ts";
 
 export interface DaemonInfo {
   pid: number;
@@ -233,6 +233,7 @@ export async function restartDaemon(project: string, force = false): Promise<{ o
     if (Date.now() > end) throw new Error("another client is starting or restarting the engine; try again");
     await new Promise((r) => setTimeout(r, 100));
   }
+  const busy = (why: string) => new Error(`${why}: \`${installCommand("restart --force")}\``);
   try {
     const old = await findDaemon(project);
     if (old) {
@@ -240,16 +241,18 @@ export async function restartDaemon(project: string, force = false): Promise<{ o
         // Engines from before `ifIdle` ignore it and just stop, so look first. For those a step
         // that starts between the two calls is still interrupted (and retried after the start).
         const { running = [] } = await api<{ running?: unknown[] }>(old, "/api/state");
-        if (running.length) throw new Error(busyMessage(running.length));
+        if (running.length) throw busy(busyMessage(running.length));
       }
-      await api(old, "/api/shutdown", { ifIdle: !force });
-      if (!(await waitForExit(old.pid))) throw new Error(`the engine (pid ${old.pid}) did not exit; stop it yourself and run \`nage up\``);
+      await api(old, "/api/shutdown", { ifIdle: !force }).catch((e) => {
+        throw e?.status === 409 ? busy(e.message) : e; // a step started since the look
+      });
+      if (!(await waitForExit(old.pid))) throw new Error(`the engine (pid ${old.pid}) did not exit; stop it yourself and run \`${installCommand("up")}\``);
     }
     spawnDaemon(engineDir());
     const info = await waitForDaemon(project);
     // `nage daemon` doesn't take the start lock: make sure the engine that answers is ours.
     if (info.version !== ENGINE_VERSION || info.entry !== ENGINE_ENTRY)
-      throw new Error(`another engine (${info.version ?? "unversioned"}, ${info.entry ?? "unknown install"}, pid ${info.pid}) started during the restart, not this install's (${ENGINE_VERSION}, ${ENGINE_ENTRY}); run \`nage restart\` again`);
+      throw new Error(`another engine (${info.version ?? "unversioned"}, ${info.entry ?? "unknown install"}, pid ${info.pid}) started during the restart, not this install's (${ENGINE_VERSION}, ${ENGINE_ENTRY}); run \`${installCommand("restart")}\` again`);
     await api(info, "/api/projects", { path: path.resolve(project) });
     return { old, info };
   } finally {
@@ -257,9 +260,10 @@ export async function restartDaemon(project: string, force = false): Promise<{ o
   }
 }
 
-/** Why a restart without --force is refused. */
+/** Why a restart without --force is refused. The running engine sends this too, and it may be
+ *  another install than the client's, so the client adds the command to run. */
 export function busyMessage(n: number): string {
-  return `${n} step(s) are running and would be interrupted; wait for them, or run \`nage restart --force\``;
+  return `${n} step(s) are running and would be interrupted; wait for them, or restart with --force`;
 }
 
 function spawnDaemon(dir: string) {
@@ -279,7 +283,7 @@ export async function api<T = any>(info: DaemonInfo, p: string, body?: unknown):
   });
   const text = await r.text();
   const data = r.headers.get("content-type")?.includes("json") ? JSON.parse(text) : text;
-  if (!r.ok) throw new Error((data as any)?.error ?? `HTTP ${r.status}`);
+  if (!r.ok) throw Object.assign(new Error((data as any)?.error ?? `HTTP ${r.status}`), { status: r.status });
   return data as T;
 }
 

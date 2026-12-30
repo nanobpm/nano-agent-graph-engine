@@ -189,16 +189,29 @@ The plugin provides:
 
 ### Updating
 
+The engine is one long-lived process per user, so it keeps running the old code after an update. The CLI and the MCP
+server compare their version with the running engine's and say so when it is older (`The running engine is …`), with the
+command that restarts it from the install that printed the warning.
+
+**Claude Code plugin.** Update it and restart Claude Code. Then run the exact command shown in the warning; the plugin
+doesn't put `nage` on your PATH.
+
 ```sh
 claude plugin update nano-agent-graph-engine@nanobpm   # then restart Claude Code
-nage restart                                           # start the engine from the new install
+node "<plugin folder>/dist/cli.js" restart             # copy this line from the warning
 ```
 
-The engine is one long-lived process per user, so it keeps running the old code after an update. The CLI and the MCP
-server compare their version with the running engine's and say so when it is older (`warning: The running engine is …`).
-`nage doctor` shows both versions and the folders they run from (exit code 1 when the engine is stale). `nage restart`
-stops the engine and starts it from the install you ran it from; runs resume from the journal, and it refuses while
-steps are running unless you pass `--force`.
+**npm global install.** Update the package, then use `nage`. This starts the engine from the global install, not from
+the plugin, so it doesn't pick up a plugin update.
+
+```sh
+npm install -g @nanobpm/nano-agent-graph-engine@latest
+nage restart
+```
+
+A restart stops the engine and starts it from the install you ran it from; runs resume from the journal, and it refuses
+while steps are running unless you pass `--force`. `doctor` (instead of `restart`) shows both versions and the folders
+they run from (exit code 1 when the engine is stale).
 
 ## Use
 

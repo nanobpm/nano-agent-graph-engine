@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import http from "node:http";
 import net from "node:net";
 import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -16,16 +17,18 @@ test("compareVersions orders major.minor.patch and ignores a pre-release suffix"
   assert.equal(compareVersions("0.19.0", "0.19.0-rc.1"), 0);
 });
 
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const cli = path.join(root, "src/cli.ts");
+
 test("staleNote: only an engine older than the client is stale", () => {
-  assert.match(staleNote({ version: "0.18.4" }, "0.19.0")!, /0\.18\.4.*0\.19\.0.*nage restart/);
+  assert.match(staleNote({ version: "0.18.4" }, "0.19.0")!, /0\.18\.4.*0\.19\.0/);
   assert.match(staleNote({}, "0.19.0")!, /doesn't report a version/);
+  for (const engine of [{ version: "0.18.4" }, {}])
+    assert.ok(staleNote(engine, "0.19.0")!.includes(`\`node "${cli}" restart\``), "names this install's own command");
   assert.equal(staleNote({ version: "0.19.0" }, "0.19.0"), undefined);
   assert.equal(staleNote({ version: "0.20.0" }, "0.19.0"), undefined, "a newer engine is fine");
   assert.equal(staleNote({}, "unknown"), undefined, "a client that doesn't know its version can't judge");
 });
-
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const cli = path.join(root, "src/cli.ts");
 
 test("nage doctor flags a stale engine and nage restart replaces it", () => {
   const state = fs.mkdtempSync(path.join(os.tmpdir(), "age-ver-"));
@@ -106,10 +109,11 @@ test("the engine itself refuses an ifIdle shutdown while a step runs; --force re
     // No client-side look first: the refusal is the engine's.
     const r = await fetch(`${first.url}/api/shutdown`, { method: "POST", body: JSON.stringify({ ifIdle: true }) });
     assert.equal(r.status, 409);
-    assert.match(((await r.json()) as { error: string }).error, /1 step\(s\) are running.*--force/);
+    assert.match(((await r.json()) as { error: string }).error, /^1 step\(s\) are running[^`/\\]*--force$/, "names no install");
     const refused = await run(cli, "restart");
     assert.equal(refused.status, 1);
     assert.match(refused.stderr, /1 step\(s\) are running/);
+    assert.ok(refused.stderr.includes(`\`node "${cli}" restart --force\``), refused.stderr);
     assert.equal(info().pid, first.pid);
     const forced = await run(cli, "restart", "--force");
     assert.equal(forced.status, 0, forced.stderr);
@@ -138,12 +142,18 @@ test("once a shutdown is accepted, no step starts before the engine exits", asyn
   }
 });
 
-/** Another install (0.1.0), and an old engine that takes 3 s to exit after its shutdown. */
-async function slowOldEngine(state: string) {
-  const other = fs.mkdtempSync(path.join(os.tmpdir(), "age-other-"));
+/** A copy of this install in a folder of its own. */
+function otherInstall(version: string, prefix = "age-other-") {
+  const other = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), prefix)));
   fs.cpSync(path.join(root, "src"), path.join(other, "src"), { recursive: true });
   fs.symlinkSync(path.join(root, "node_modules"), path.join(other, "node_modules"));
-  fs.writeFileSync(path.join(other, "package.json"), JSON.stringify({ name: "@nanobpm/nano-agent-graph-engine", version: "0.1.0", type: "module" }));
+  fs.writeFileSync(path.join(other, "package.json"), JSON.stringify({ name: "@nanobpm/nano-agent-graph-engine", version, type: "module" }));
+  return other;
+}
+
+/** Another install (0.1.0), and an old engine that takes 3 s to exit after its shutdown. */
+async function slowOldEngine(state: string) {
+  const other = otherInstall("0.1.0");
   const old = spawn(process.execPath, ["-e", `
     const fs = require("node:fs"), http = require("node:http");
     const s = http.createServer((q, r) => {
@@ -192,11 +202,59 @@ test("nage restart fails when an engine of another install took over", async () 
     const r = await restart;
     assert.equal(r.status, 1, r.stdout);
     assert.match(r.stderr, /another engine \(0\.1\.0, .*started during the restart/);
+    assert.ok(r.stderr.includes(`run \`node "${cli}" restart\` again`), r.stderr);
     await run(cli, "down");
     await rival;
   } finally {
     other.old.kill();
     await run(cli, "down");
+  }
+});
+
+test("the command in the warning restarts the engine from the install that printed it, without nage on PATH", async () => {
+  const { env, run, info } = sandbox();
+  const plugin = path.join(otherInstall("99.0.0", "age plugin "), "src"); // a space, as in some home folders
+  const bin = fs.mkdtempSync(path.join(os.tmpdir(), "age-bin-"));
+  fs.symlinkSync(process.execPath, path.join(bin, "node"));
+  try {
+    assert.equal((await run(cli, "up")).status, 0);
+    assert.equal(info().entry, path.join(root, "src"));
+    const { stderr } = await run(path.join(plugin, "cli.ts"), "status");
+    const command = /warning: The running engine is .*`(.+)`/.exec(stderr)?.[1];
+    assert.ok(command, stderr);
+    const r = spawnSync("/bin/sh", ["-c", command], { env: { ...env, PATH: bin }, encoding: "utf8", timeout: 60_000 });
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(info().entry, plugin);
+    const d = await run(path.join(plugin, "cli.ts"), "doctor");
+    assert.equal(d.status, 0, d.stdout + d.stderr);
+  } finally {
+    await run(cli, "down");
+  }
+});
+
+test("nage restart names this install's command when the engine refuses or doesn't exit", async () => {
+  const { state, run } = sandbox();
+  let refuse = true;
+  // Idle when looked at. This test's own pid stands in for an engine that stays alive.
+  const engine = http.createServer((q, r) => {
+    const refused = refuse && q.url === "/api/shutdown";
+    r.writeHead(refused ? 409 : 200, { "content-type": "application/json" });
+    r.end(JSON.stringify(refused ? { error: "1 step(s) are running" } : { ok: true, running: [] }));
+  });
+  await new Promise<void>((r) => engine.listen(0, "127.0.0.1", r));
+  const { port } = engine.address() as net.AddressInfo;
+  fs.writeFileSync(path.join(state, "daemon.json"), JSON.stringify({ pid: process.pid, port, url: `http://127.0.0.1:${port}`, startedAt: "" }));
+  try {
+    const busy = await run(cli, "restart");
+    assert.equal(busy.status, 1);
+    assert.ok(busy.stderr.includes(`1 step(s) are running: \`node "${cli}" restart --force\``), busy.stderr);
+    refuse = false;
+    const stuck = await run(cli, "restart");
+    assert.equal(stuck.status, 1);
+    assert.ok(stuck.stderr.includes(`did not exit; stop it yourself and run \`node "${cli}" up\``), stuck.stderr);
+  } finally {
+    engine.closeAllConnections();
+    engine.close();
   }
 });
 
