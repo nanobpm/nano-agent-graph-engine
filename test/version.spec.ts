@@ -19,8 +19,6 @@ test("compareVersions orders major.minor.patch and ignores a pre-release suffix"
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const cli = path.join(root, "src/cli.ts");
-/** How messages name the Node that runs this install (there may be none on PATH). */
-const node = `'${process.execPath}'`;
 
 test("installCommand names the Node that runs it, in a form the platform's shells accept", () => {
   const posix = "/opt/some app/bin/node";
@@ -35,11 +33,12 @@ test("installCommand names the Node that runs it, in a form the platform's shell
   assert.equal(installCommand("up", { platform: "win32", execPath: win, electron: "40.0.0" }), `set "ELECTRON_RUN_AS_NODE=1" && "${win}" "${cli}" up`);
 });
 
+// Messages are compared with installCommand(), whose form depends on the platform; the test above pins the forms.
 test("staleNote: only an engine older than the client is stale", () => {
   assert.match(staleNote({ version: "0.18.4" }, "0.19.0")!, /0\.18\.4.*0\.19\.0/);
   assert.match(staleNote({}, "0.19.0")!, /doesn't report a version/);
   for (const engine of [{ version: "0.18.4" }, {}])
-    assert.ok(staleNote(engine, "0.19.0")!.includes(`\`${node} '${cli}' restart\``), "names this install's own command");
+    assert.ok(staleNote(engine, "0.19.0")!.includes(`\`${installCommand("restart")}\``), "names this install's own command");
   assert.equal(staleNote({ version: "0.19.0" }, "0.19.0"), undefined);
   assert.equal(staleNote({ version: "0.20.0" }, "0.19.0"), undefined, "a newer engine is fine");
   assert.equal(staleNote({}, "unknown"), undefined, "a client that doesn't know its version can't judge");
@@ -128,7 +127,7 @@ test("the engine itself refuses an ifIdle shutdown while a step runs; --force re
     const refused = await run(cli, "restart");
     assert.equal(refused.status, 1);
     assert.match(refused.stderr, /1 step\(s\) are running/);
-    assert.ok(refused.stderr.includes(`\`${node} '${cli}' restart --force\``), refused.stderr);
+    assert.ok(refused.stderr.includes(`\`${installCommand("restart --force")}\``), refused.stderr);
     assert.equal(info().pid, first.pid);
     const forced = await run(cli, "restart", "--force");
     assert.equal(forced.status, 0, forced.stderr);
@@ -161,7 +160,7 @@ test("once a shutdown is accepted, no step starts before the engine exits", asyn
 function otherInstall(version: string, prefix = "age-other-") {
   const other = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), prefix)));
   fs.cpSync(path.join(root, "src"), path.join(other, "src"), { recursive: true });
-  fs.symlinkSync(path.join(root, "node_modules"), path.join(other, "node_modules"));
+  fs.symlinkSync(path.join(root, "node_modules"), path.join(other, "node_modules"), "junction"); // a plain link needs extra rights on Windows
   fs.writeFileSync(path.join(other, "package.json"), JSON.stringify({ name: "@nanobpm/nano-agent-graph-engine", version, type: "module" }));
   return other;
 }
@@ -217,7 +216,7 @@ test("nage restart fails when an engine of another install took over", async () 
     const r = await restart;
     assert.equal(r.status, 1, r.stdout);
     assert.match(r.stderr, /another engine \(0\.1\.0, .*started during the restart/);
-    assert.ok(r.stderr.includes(`run \`${node} '${cli}' restart\` again`), r.stderr);
+    assert.ok(r.stderr.includes(`run \`${installCommand("restart")}\` again`), r.stderr);
     await run(cli, "down");
     await rival;
   } finally {
@@ -226,7 +225,7 @@ test("nage restart fails when an engine of another install took over", async () 
   }
 });
 
-test("the command in the warning restarts the engine from the install that printed it, without nage or node on PATH", async () => {
+test("the command in the warning restarts the engine from the install that printed it, without nage or node on PATH", { skip: process.platform === "win32" && "runs the POSIX form in /bin/sh" }, async () => {
   const { env, run, info } = sandbox();
   const plugin = path.join(otherInstall("99.0.0", "age $plugin's "), "src"); // characters a shell would interpret
   const bin = fs.mkdtempSync(path.join(os.tmpdir(), "age-bin-")); // empty
@@ -261,11 +260,11 @@ test("nage restart names this install's command when the engine refuses or doesn
   try {
     const busy = await run(cli, "restart");
     assert.equal(busy.status, 1);
-    assert.ok(busy.stderr.includes(`1 step(s) are running: \`${node} '${cli}' restart --force\``), busy.stderr);
+    assert.ok(busy.stderr.includes(`1 step(s) are running: \`${installCommand("restart --force")}\``), busy.stderr);
     refuse = false;
     const stuck = await run(cli, "restart");
     assert.equal(stuck.status, 1);
-    assert.ok(stuck.stderr.includes(`did not exit; stop it yourself and run \`${node} '${cli}' up\``), stuck.stderr);
+    assert.ok(stuck.stderr.includes(`did not exit; stop it yourself and run \`${installCommand("up")}\``), stuck.stderr);
   } finally {
     engine.closeAllConnections();
     engine.close();
